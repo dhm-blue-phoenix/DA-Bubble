@@ -13,7 +13,7 @@
             <div class="input_container flex items-center p-2 md:p-4 justify-between">
                 <img src="assets/svg/icons/icon_grey/person_grey.svg" alt="user-icon">
                 <label class="sr-only" for="register-name">Name und Nachname</label>
-                <input id="register-name" [(ngModel)]="this.register_Data.name" name="name" class="py-2" type="text" placeholder="Name und Nachname" required #name="ngModel" minlength="2" maxlength="40" pattern="[a-zA-ZäöüÄÖÜß]+ ?[a-zA-ZäöüÄÖÜß]*">
+                <input id="register-name" [(ngModel)]="this.register_Data.name" name="name" class="py-2" type="text" placeholder="Gib deinen Namen" required #name="ngModel" minlength="2" maxlength="40" pattern="[a-zA-ZäöüÄÖÜß]+ ?[a-zA-ZäöüÄÖÜß]*">
             </div>
             <div class="errorContainer">
                 @if (!name.valid && name.touched) {
@@ -26,7 +26,7 @@
             <div class="input_container flex items-center p-2 md:p-4 justify-between">
                 <img src="assets/svg/icons/icon_grey/mail_grey.svg" alt="mail-icon">
                 <label class="sr-only" for="register-email">E-Mail-Adresse</label>
-                <input id="register-email" [(ngModel)]="this.register_Data.email" name="email" class="py-2" type="email" autocomplete="email" placeholder="beispielname@email.com" required #email="ngModel"
+                <input id="register-email" [(ngModel)]="this.register_Data.email" name="email" class="py-2" type="email" autocomplete="email" placeholder="DeinEmail@email.com" required #email="ngModel"
                 pattern="[^\s@]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}">
 
             </div>
