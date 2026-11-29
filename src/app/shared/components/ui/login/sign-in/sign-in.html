@@ -44,12 +44,15 @@
             <div class="input_container flex items-center p-2 md:p-4 justify-between">
                 <img src="assets/svg/icons/icon_grey/lock_grey.svg" alt="lock-icon">
                 <label class="sr-only" for="register-password">Passwort</label>
-                <input id="register-password" [(ngModel)]="this.register_Data.password" name="password" class="py-2" type="password" autocomplete="new-password" placeholder="Passwort" required #password="ngModel" minlength="5" maxlength="40">
+                <input id="register-password" [(ngModel)]="this.register_Data.password" name="password" class="py-2" type="password" autocomplete="new-password" placeholder="Passwort" required #password="ngModel" minlength="6" maxlength="24">
 
             </div>
             <div class="errorContainer">
-                @if (!password.valid && password.touched) {
+                @if (password.errors?.['required'] && password.touched) {
                     <span class="errorMassage">Bitte geben Sie ein Passwort ein.</span>
+                } 
+                @else if (password.value && password.value.length < 8 && submitted()) {
+                    <span class="errorMassage">Das Passwort muss mindestens 8 Zeichen lang sein.</span>
                 }
             </div>
         </div>
