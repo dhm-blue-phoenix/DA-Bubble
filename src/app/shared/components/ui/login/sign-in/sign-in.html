@@ -34,7 +34,7 @@
                 @if (!email.valid && email.touched) {
                     <span class="errorMassage">*Diese E-Mail ist leider ungültig.</span>
                 }
-                @if (existEmail) {
+                @if (existEmail()) {
                     <span class="errorMassage">*Diese E-Mail ist leider vergeben.</span>
                 }
             </div>
@@ -64,14 +64,14 @@
                 </div>
             </div>
                 <div class="errorContainer">
-                    @if (submitted && checkbox.invalid) {
+                    @if (submitted() && checkbox.invalid) {
                         <span class="errorMassage">Bitte Akzeptieren sie die Datenschutzerklärung</span>
                     }
             </div>
         </div>
 
         <div class="flex justify-end">
-            <button class="btn_raw text-white bg-[var(--btn)] font-bold" [disabled]="name.invalid || email.invalid || password.invalid || checkbox.invalid" type="submit">Weiter</button>
+            <button class="btn_raw text-white bg-[var(--btn)] font-bold" [disabled]="name.invalid || email.invalid || password.invalid" type="submit">Weiter</button>
         </div>
     </form>
 

@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, Injector, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from "@angular/router";
 import { Database } from '../../../../services/db';
 import { FormsModule, NgForm} from '@angular/forms';
@@ -24,13 +24,13 @@ export class SignIn {
   };
 
   checkbox = false;
-  public existEmail: boolean = false;
-  submitted = false;
+  existEmail = signal(false);
+  submitted = signal(false);
 
   async setSignInData(ngForm: NgForm) {
-    this.existEmail = await this.db.checkExistEmailForNewUser(this.register_Data.email);
-    this.submitted = true;
-    if (ngForm.form.valid && !this.existEmail) {
+    this.submitted.set(true);
+    this.existEmail.set(await this.db.checkExistEmailForNewUser(this.register_Data.email));
+    if (ngForm.form.valid && !this.existEmail()) {
       this.signin.data.set({
         email: this.register_Data.email,
         password: this.register_Data.password,
