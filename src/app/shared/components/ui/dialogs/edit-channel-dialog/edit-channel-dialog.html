@@ -42,11 +42,11 @@
         </div>
         @if (editingDescription) {
             <div class="border border-black/15 rounded-2xl text_area scrollbar_Style px-4 py-3">
-                <textarea [(ngModel)]="descriptionDraft" (keydown.enter)="$event.preventDefault(); toggleEditDescription()" name="channelDescription" placeholder="Dein Text hier" class=" text-black/70 outline-none w-full resize-none" rows="3"></textarea>
+                <textarea [(ngModel)]="descriptionDraft" (keydown.enter)="$event.preventDefault(); toggleEditDescription()" name="channelDescription" placeholder="Dein Text hier" class=" text-black/70 outline-none w-full p-4 resize-none" rows="3"></textarea>
             </div>
         } @else {
             <div class="text_area scrollbar_Style">
-                <span class="text-black/70 outline-none w-full resize-none">{{ channelInfo?.description }}</span>
+                <span class="text-black/70 outline-none w-full resize-none">{{ channelInfo?.description}}</span>
             </div>
         }
         <div class="w-full flex justify-center">
