@@ -205,7 +205,7 @@ export class DatabaseChannels {
     name: string,
     description: string,
   ): Promise<boolean> {
-    if (await this.checkDuplicateChannelName(name)) return false;
+    //if (await this.checkDuplicateChannelName(name)) return false; Dukplikatzcheck ist deaktivirt
     const { data, error }: PostgrestSingleResponse<{ id: string }[]> = await this.supabase
       .from('channels')
       .insert({
