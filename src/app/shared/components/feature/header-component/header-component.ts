@@ -190,10 +190,12 @@ export class HeaderComponent {
     date: string,
     channel: ChannelIdAndName,
   ) {
+    const senderName = this.db.profiles().find((profile: Profile) => profile.id === message.sender_id)?.name;
     views.push({
       id: message.id,
       content: message.content,
       label: `# ${channel.name}`,
+      senderName,
       date,
       type: 'channel',
       targetId: channel.id,

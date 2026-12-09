@@ -6,9 +6,10 @@
                     <div class="flex items-center gap-2 w-full justify-between">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="text-lg font-semibold text-black/50">{{ result.label }}</span>
-                            @if (result.type === 'chat') {
-                                <span class="text-sm text-black/50">· {{ result.senderName || 'Unbekannt' }}</span>
+                            @if (result.threadId) {
+                                <span class="text-sm text-black/50">· Thread</span>
                             }
+                            <span class="text-sm text-black/50">· {{ result.senderName || 'Unbekannt' }}</span>
                         </div>
                         <span class="text-sm text-black/50">{{ result.date }}</span>
                     </div>

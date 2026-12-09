@@ -307,7 +307,41 @@ describe('DatabaseMessages', () => {
           channel_id: 'chan_1',
           sender_id: 'user_1',
           content: 'New Thread Message',
+          thread_only: true,
         });
+      });
+
+      it('should create a new message for a direct-message thread', async () => {
+        messagesChain.then.mockImplementation((onfulfilled: any) =>
+          Promise.resolve({ data: { id: 'msg_6' }, error: null }).then(onfulfilled),
+        );
+
+        await service.createNewMessage(
+          'thread',
+          'chat_1',
+          'thread_1',
+          'user_1',
+          'New Direct Message Thread Reply',
+          'chat',
+        );
+
+        expect(messagesChain.insert).toHaveBeenCalledWith({
+          thread_id: 'thread_1',
+          chat_id: 'chat_1',
+          sender_id: 'user_1',
+          content: 'New Direct Message Thread Reply',
+          thread_only: true,
+        });
+      });
+
+      it('should exclude direct-message thread replies from the chat history', async () => {
+        messagesChain.then.mockImplementation((onfulfilled: any) =>
+          Promise.resolve({ data: [], error: null }).then(onfulfilled),
+        );
+
+        await service.getMessages('chat', 'chat_1');
+
+        expect(messagesChain.is).toHaveBeenCalledWith('thread_only', null);
       });
 
       it('should create a new message for chat', async () => {

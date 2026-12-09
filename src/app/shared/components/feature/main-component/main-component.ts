@@ -287,8 +287,10 @@ async openThread(
 
 send_Thread_Content(content: string) {
     const senderId = this.db.getCurrentUserId()
-    if (senderId && this.thread_id)
-        this.db.newMsg('thread', this.channel_id, this.thread_id, senderId, content)
+    const type = this.active_type()
+    const parentId = type === 'chat' ? this.chat_id : this.channel_id
+    if (senderId && this.thread_id && (type === 'chat' || type === 'channel'))
+        this.db.newMsg('thread', parentId, this.thread_id, senderId, content, type)
 }
 
 openProfileChat(id: string) {

@@ -93,7 +93,11 @@
                 <div class="chat_header flex justify-between xl:px-[42px] px-[16px] py-[8px] lg:py-[24px] border-b-2 border-black/10 shadow-sm">
                     <div class="flex items-center gap-2">
                         <h2>Thread</h2>
-                        <span class="text-xl text-[var(--highligh-color)]">#{{ thread_channel_name }}</span>
+                        @if (active_type() === 'channel') {
+                            <span class="text-xl text-[var(--highligh-color)]">#{{ thread_channel_name }}</span>
+                        } @else if (active_type() === 'chat') {
+                            <span class="text-xl text-[var(--highligh-color)]">{{ dm_partner()?.name }}</span>
+                        }
                     </div>
                     <button type="button" (click)="toggleMenu('thread')" class="size-[40px]" aria-label="Thread schließen"><img src="assets/svg/icons/icon_black/close.svg" alt=""></button>
                 </div>

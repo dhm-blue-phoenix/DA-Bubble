@@ -77,7 +77,7 @@ export class DatabaseMessages implements OnDestroy {
    */
   private async insertEventMessage(payload: RealtimePostgresChangesPayload<object>): Promise<void> {
     const message: Message = payload.new as Message;
-    if (message.chat_id && this.db_msg_helper.checkChat(this.currentChatId, message)) {
+    if (message.chat_id && !message.thread_only && this.db_msg_helper.checkChat(this.currentChatId, message)) {
       this._chat_messages.update(
         (list: Messages): Messages => this.eventHelperInsertMessage(list, message),
       );
@@ -219,7 +219,7 @@ export class DatabaseMessages implements OnDestroy {
       .from('messages')
       .select(`id, content, created_at, edited_at, sender_id, reactions(emoji, user_id), threads!threads_root_message_id_fkey(id)`)
       .eq(msgType + '_id', id);
-    if (msgType === 'channel') query = query.is('thread_only', null);
+    if (msgType === 'channel' || msgType === 'chat') query = query.is('thread_only', null);
     const { data: messages, error }: PostgrestResponse<any> = await query.order('created_at', { ascending: true });
     if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
     if (messages) {
@@ -274,7 +274,14 @@ export class DatabaseMessages implements OnDestroy {
    * @param {string} content - The message text.
    * @returns {Promise<void>}
    */
-  public async createNewMessage(msgType: MsgType, threadChannelId: string | null, id: string, senderId: string, content: string): Promise<void> {
+  public async createNewMessage(
+    msgType: MsgType,
+    threadParentId: string | null,
+    id: string,
+    senderId: string,
+    content: string,
+    threadParentType: 'channel' | 'chat' = 'channel',
+  ): Promise<void> {
     const mt: string = msgType + '_id';
     const newMessage: NewMessage = {
       [mt]: id,
@@ -283,7 +290,7 @@ export class DatabaseMessages implements OnDestroy {
     };
     const { error }: PostgrestSingleResponse<DbPostgrestError> = await this.supabase
       .from('messages')
-      .insert(this.returnMsgType(msgType, threadChannelId, newMessage))
+      .insert(this.returnMsgType(msgType, threadParentId, newMessage, threadParentType))
       .select()
       .single();
     if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
@@ -296,10 +303,16 @@ export class DatabaseMessages implements OnDestroy {
    * @param {NewMessage} newMessage - The base message object.
    * @returns {NewMessage} The complete message object to insert.
    */
-  private returnMsgType(msgType: MsgType, threadChannelId: string | null, newMessage: NewMessage): NewMessage {
-    return msgType === 'thread'
-      ? { ...newMessage, channel_id: threadChannelId as string, thread_only: true }
-      : newMessage;
+  private returnMsgType(
+    msgType: MsgType,
+    threadParentId: string | null,
+    newMessage: NewMessage,
+    threadParentType: 'channel' | 'chat',
+  ): NewMessage {
+    if (msgType !== 'thread') return newMessage;
+    if (!threadParentId) throw new Error('Thread messages require a parent chat or channel.');
+    const parentField = threadParentType === 'chat' ? 'chat_id' : 'channel_id';
+    return { ...newMessage, [parentField]: threadParentId, thread_only: true };
   }
 
   /**
