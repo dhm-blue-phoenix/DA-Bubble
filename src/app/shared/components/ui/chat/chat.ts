@@ -22,6 +22,7 @@ export class Chat {
   @Input() context: 'channel' | 'chat' | 'thread' = 'channel'
   @Input() showSeparator = false
   @Input() dateLabel = ''
+  @Input() searchResultHighlight = false
 
   @Output() openThread = new EventEmitter<string>()
 

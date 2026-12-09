@@ -4,7 +4,12 @@
             <li>
                 <button type="button" tabindex="0" (click)="select.emit(result)" class="search_result_button w-full flex flex-col items-start gap-1 px-4 py-3 hover:bg-[var(--hover-bg)] text-left">
                     <div class="flex items-center gap-2 w-full justify-between">
-                        <span class="text-lg font-semibold text-black/50">{{ result.label }}</span>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-lg font-semibold text-black/50">{{ result.label }}</span>
+                            @if (result.type === 'chat') {
+                                <span class="text-sm text-black/50">· {{ result.senderName || 'Unbekannt' }}</span>
+                            }
+                        </div>
                         <span class="text-sm text-black/50">{{ result.date }}</span>
                     </div>
                     <span class="text-base font-semibold w-full">{{ result.content }}</span>

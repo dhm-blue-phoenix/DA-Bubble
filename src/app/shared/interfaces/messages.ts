@@ -15,6 +15,7 @@ export interface Message {
 
 export interface SearchMessage {
   readonly id: string;
+  readonly sender_id: string;
   readonly content: string;
   readonly channel_id: string | null;
   readonly chat_id: string | null;
@@ -33,6 +34,7 @@ export interface SearchResultView {
   id: string;
   content: string;
   label: string;
+  senderName?: string;
   date: string;
   type: 'chat' | 'channel';
   targetId: string;

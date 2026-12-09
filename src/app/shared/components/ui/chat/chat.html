@@ -6,7 +6,7 @@
     </div>
 }
 
-<div #messageEl tabindex="0" class="chat_message gap-2 flex flex-col group relative py-6 cursor-pointer hover:bg-[var(--hover-bg)] pointer-coarse:data-[open=true]:bg-[var(--hover-bg)] my-2" [attr.aria-label]="'Nachricht von ' + (sender?.name || 'Unbekannt') + ': ' + message.content" [attr.data-open]="actionsOpen() ? 'true' : null" (click)="toggleActions()" (keydown)="onMessageKeydown($event)">
+<div #messageEl tabindex="0" class="chat_message gap-2 flex flex-col group relative py-6 cursor-pointer hover:bg-[var(--hover-bg)] pointer-coarse:data-[open=true]:bg-[var(--hover-bg)] my-2" [class.search_result_highlight]="searchResultHighlight" [attr.aria-label]="'Nachricht von ' + (sender?.name || 'Unbekannt') + ': ' + message.content" [attr.data-open]="actionsOpen() ? 'true' : null" (click)="toggleActions()" (keydown)="onMessageKeydown($event)">
     <div class="flex gap-2" [class.flex-row-reverse]="isOwnMessage()">
         <app-message-actions [isOwnMessage]="isOwnMessage()" [isThread]="isThread()" [isChannel]="context === 'channel'" (react)="react($event)" (openThread)="openThread.emit(message.id)" (edit)="startEdit()"> </app-message-actions>
         <img class="size-[70px]" [src]="'assets/svg/avatar/avatar_small/' + (sender?.avatar || '1') + '.svg'" alt="avatar">

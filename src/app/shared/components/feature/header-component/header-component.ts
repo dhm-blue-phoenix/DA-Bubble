@@ -202,10 +202,12 @@ export class HeaderComponent {
   }
 
   push_to_chat(views: SearchResultView[], message: SearchMessages[number], date: string) {
+    const senderName = this.db.profiles().find((profile: Profile) => profile.id === message.sender_id)?.name;
     views.push({
       id: message.id,
       content: message.content,
       label: 'Direktnachricht',
+      senderName,
       date,
       type: 'chat',
       targetId: message.chat_id!,

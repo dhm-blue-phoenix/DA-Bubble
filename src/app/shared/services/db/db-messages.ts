@@ -386,7 +386,7 @@ export class DatabaseMessages implements OnDestroy {
   public async searchMessages(value: String): Promise<SearchMessages> {
     const { data, error } = await this.supabase
       .from('messages')
-      .select(`id, content, created_at, chat_id, channel_id, thread_id`)
+      .select(`id, sender_id, content, created_at, chat_id, channel_id, thread_id`)
       .ilike('content', `%${value}%`)
       .order('created_at', { ascending: false })
       .limit(100);

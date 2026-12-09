@@ -14,4 +14,5 @@ export class Thread {
   @Input() rootSender?: Profile
   @Input() rootDateLabel = ''
   @Input() messages: { message: Message; sender?: Profile; showSeparator: boolean; dateLabel: string }[] = []
+  @Input() searchResultHighlightId: string | null = null
 }

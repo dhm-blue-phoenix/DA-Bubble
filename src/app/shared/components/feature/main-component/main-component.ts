@@ -34,6 +34,8 @@ export class MainComponent {
     thread_root_id: WritableSignal<string | null> = signal(null)
     threadFocusMessageId: WritableSignal<string | null> = signal(null)
     threadScrollToMessageId: string | null = null
+    searchResultHighlightId: WritableSignal<string | null> = signal(null)
+    private searchResultHighlightTimeout: ReturnType<typeof setTimeout> | null = null
     
     chatInput = viewChild(Input)
     chatHistory = viewChild<ElementRef<HTMLDivElement>>('chatHistory')
@@ -183,11 +185,13 @@ backToMenu() {
 }
 
 onOpenSelection(selection: { type: 'chat' | 'channel'; id: string ; messageId?: string; threadId?: string }) {
+    if (selection.messageId) this.highlightSearchResult(selection.messageId)
     if (selection.type === 'chat') this.open_Dm(selection.id)
     else this.open_Chat(selection.id, selection.messageId, selection.threadId)
 }
 
 async open_Chat_By_Id(chatId: string, messageId: string, threadId?: string) {
+    this.highlightSearchResult(messageId)
     const currentUserId = this.db.getCurrentUserId()
 
     this.db.clearChatMessages()
@@ -234,7 +238,16 @@ async open_Chat(id: string, messageId?: string, threadId?: string) {
             await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
         }
     }
-    this.chatInput()?.focus()
+    if (!messageId) this.chatInput()?.focus()
+}
+
+private highlightSearchResult(messageId: string): void {
+    if (this.searchResultHighlightTimeout) clearTimeout(this.searchResultHighlightTimeout)
+    this.searchResultHighlightId.set(messageId)
+    this.searchResultHighlightTimeout = setTimeout(() => {
+        this.searchResultHighlightId.set(null)
+        this.searchResultHighlightTimeout = null
+    }, 4000)
 }
 
 editChannel(data: { name: string; description: string }) {

@@ -129,6 +129,7 @@ describe('DatabaseMessages', () => {
       const results = await service.searchMessages('match');
 
       expect(results[0]).toMatchObject({ chat_id: 'chat_1', thread_id: 'thread_1' });
+      expect(messagesChain.select).toHaveBeenCalledWith(expect.stringContaining('sender_id'));
       expect(threadsChain.in).toHaveBeenCalledWith('id', ['thread_1']);
     });
 

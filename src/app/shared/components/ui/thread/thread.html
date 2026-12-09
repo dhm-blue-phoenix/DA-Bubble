@@ -1,7 +1,7 @@
 @if (rootMessage) {
-    <app-chat [id]="'thread-msg-' + rootMessage.id" [message]="rootMessage" [sender]="rootSender" context="thread" [showSeparator]="true" [dateLabel]="rootDateLabel"></app-chat>
+    <app-chat [id]="'thread-msg-' + rootMessage.id" [message]="rootMessage" [sender]="rootSender" context="thread" [showSeparator]="true" [dateLabel]="rootDateLabel" [searchResultHighlight]="searchResultHighlightId === rootMessage.id"></app-chat>
 }
 
 @for (item of messages; track item.message.id) {
-    <app-chat [id]="'thread-msg-' + item.message.id" [message]="item.message" [sender]="item.sender" context="thread" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel"></app-chat>
+    <app-chat [id]="'thread-msg-' + item.message.id" [message]="item.message" [sender]="item.sender" context="thread" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel" [searchResultHighlight]="searchResultHighlightId === item.message.id"></app-chat>
 }
