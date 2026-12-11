@@ -166,7 +166,7 @@ toggleMenu(menu: 'dmOpen' | 'channelOpen' | 'workspace' | 'thread') {
     if (menu === 'thread') this.thread_Open = !this.thread_Open;
 }
 
-async open_Dm(id:string){
+async open_Dm(id:string, focusComposer = true){
     this.db.clearChatMessages()
     this.scrollToMessageId = null
     this.thread_Open = false
@@ -176,8 +176,8 @@ async open_Dm(id:string){
 
     const dm = await this.db.getChatId(id)
     this.chat_id = dm
-    this.db.loadMsg('chat', dm)
-    this.chatInput()?.focus()
+    await this.db.loadMsg('chat', dm)
+    if (focusComposer) this.chatInput()?.focus()
 }
 
 backToMenu() {
@@ -218,7 +218,7 @@ async open_Chat_By_Id(chatId: string, messageId: string, threadId?: string) {
     }
 }
 
-async open_Chat(id: string, messageId?: string, threadId?: string) {
+async open_Chat(id: string, messageId?: string, threadId?: string, focusComposer = true) {
     this.active_type.set('channel')
     this.channel_id = id
     this.scrollToMessageId = threadId ? null : messageId ?? null
@@ -238,7 +238,7 @@ async open_Chat(id: string, messageId?: string, threadId?: string) {
             await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
         }
     }
-    if (!messageId) this.chatInput()?.focus()
+    if (!messageId && focusComposer) this.chatInput()?.focus()
 }
 
 private highlightSearchResult(messageId: string): void {
@@ -320,6 +320,23 @@ send_Content(content:string){
         this.db.newMsg(type, null, id, senderId, content)
     else
         console.error('not sending')
+}
+
+async sendSearchMessage(target: {
+    type: 'chat' | 'channel'
+    id: string
+    content: string
+}): Promise<void> {
+    const senderId = this.db.getCurrentUserId()
+    if (!senderId || !target.content.trim()) return
+
+    if (target.type === 'chat') {
+        await this.open_Dm(target.id, true)
+        await this.db.newMsg('chat', null, this.chat_id, senderId, target.content)
+    } else {
+        await this.open_Chat(target.id, undefined, undefined, true)
+        await this.db.newMsg('channel', null, this.channel_id, senderId, target.content)
+    }
 }
 }
 

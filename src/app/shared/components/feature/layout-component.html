@@ -1,6 +1,7 @@
 <app-header-component
   (openUserProfile)="mainComp.openUserProfileDialog()"
   (openSelection)="mainComp.onOpenSelection($event)"
+  (sendSearchMessage)="mainComp.sendSearchMessage($event)"
   (openChatById)="mainComp.open_Chat_By_Id($event.chatId, $event.messageId, $event.threadId)">
 </app-header-component>
 <app-main-component #mainComp></app-main-component>

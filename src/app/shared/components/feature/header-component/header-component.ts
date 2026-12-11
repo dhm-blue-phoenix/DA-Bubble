@@ -81,11 +81,18 @@ export class HeaderComponent {
     threadId?: string;
   }>();
   @Output() openChatById = new EventEmitter<{ chatId: string; messageId: string; threadId?: string }>();
+  @Output() sendSearchMessage = new EventEmitter<{
+    type: 'chat' | 'channel';
+    id: string;
+    content: string;
+  }>();
 
   mention: MentionController = inject(MentionService).createController(true);
+  private activeSearchInput: HTMLInputElement | null = null
 
   async onSearchFieldClick(input: HTMLInputElement) {
     const requestId = ++this.searchRequestId;
+    this.activeSearchInput = input
     this.mention.onInput(input);
     if (this.mention.trigger() === null && this.mention.text.trim().length > 0) {
       this.searchPending = true;
@@ -105,6 +112,11 @@ export class HeaderComponent {
   }
 
   onSearchKeydown(event: KeyboardEvent, searchWrapper: HTMLElement) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      this.sendDirectTargetMessage()
+      return
+    }
     if (event.key !== 'Tab' || event.shiftKey || !this.searchPending || this.searchResults().length > 0) return;
 
     const target = event.target;
@@ -128,22 +140,101 @@ export class HeaderComponent {
 
   onSelectProfile(profile: Profile) {
     this.mention.selectProfile(profile);
-    this.openSelection.emit({ type: 'chat', id: profile.id });
+    const content = this.selectedTargetContent(profile.name)
+    this.resetCompose()
+    this.clearSearchInput()
+    if (content) {
+      this.sendSearchMessage.emit({ type: 'chat', id: profile.id, content })
+    } else {
+      this.openSelection.emit({ type: 'chat', id: profile.id })
+    }
   }
 
   onSelectChannel(channel: ChannelIdAndName) {
     this.mention.selectChannel(channel);
-    this.openSelection.emit({ type: 'channel', id: channel.id });
+    const content = this.selectedTargetContent(channel.name)
+    this.resetCompose()
+    this.clearSearchInput()
+    if (content) {
+      this.sendSearchMessage.emit({ type: 'channel', id: channel.id, content })
+    } else {
+      this.openSelection.emit({ type: 'channel', id: channel.id })
+    }
+  }
+
+  private sendDirectTargetMessage(): void {
+    const text = this.mention.text.trim()
+    if (!text) return
+
+    const profile = this.db.profiles()
+      .filter(candidate => text.toLocaleLowerCase().startsWith(`@${candidate.name.toLocaleLowerCase()}`))
+      .sort((first, second) => second.name.length - first.name.length)
+      .find(candidate => {
+        const remainder = text.slice(candidate.name.length + 1)
+        return remainder.length > 0 && /^\s/.test(remainder)
+      })
+    if (profile) {
+      const content = text.slice(profile.name.length + 1).trim()
+      if (content) {
+        this.sendSearchMessage.emit({ type: 'chat', id: profile.id, content })
+        this.finishDirectSend()
+      }
+      return
+    }
+
+    const channel = this.db.channels()
+      .filter(candidate => text.toLocaleLowerCase().startsWith(`#${candidate.name.toLocaleLowerCase()}`))
+      .sort((first, second) => second.name.length - first.name.length)
+      .find(candidate => {
+        const remainder = text.slice(candidate.name.length + 1)
+        return remainder.length > 0 && /^\s/.test(remainder)
+      })
+    if (channel) {
+      const content = text.slice(channel.name.length + 1).trim()
+      if (content) {
+        this.sendSearchMessage.emit({ type: 'channel', id: channel.id, content })
+        this.finishDirectSend()
+      }
+    }
+  }
+
+  private finishDirectSend(): void {
+    this.resetCompose()
+    this.clearSearchInput()
+  }
+
+  private selectedTargetContent(targetName: string): string {
+    const target = this.mention.text
+    const targetPrefix = target.slice(0, targetName.length + 1)
+    if (targetPrefix.toLocaleLowerCase() !== `@${targetName}`.toLocaleLowerCase()
+      && targetPrefix.toLocaleLowerCase() !== `#${targetName}`.toLocaleLowerCase()) {
+      return ''
+    }
+    return target.slice(targetName.length + 1).trim()
+  }
+
+  private resetCompose(): void {
+    this.mention.text = ''
+    this.mention.trigger.set(null)
+    this.searchResults.set([])
+  }
+
+  private clearSearchInput(): void {
+    afterNextRender(() => {
+      const input = this.activeSearchInput
+      if (!input) return
+      input.value = this.mention.text
+    }, { injector: this.injector })
   }
 
   onDocumentFocus(event: FocusEvent) {
     if (this.isWithinSearchWrapper(event.target)) return;
-    this.clearSearchDropdown();
+    this.clearSearchDropdown(false);
   }
 
   onDocumentClick(event: MouseEvent) {
     if (this.isWithinSearchWrapper(event.target)) return;
-    this.clearSearchDropdown();
+    this.clearSearchDropdown(false);
   }
 
   private isWithinSearchWrapper(target: EventTarget | null): boolean {
@@ -152,16 +243,17 @@ export class HeaderComponent {
       || this.searchWrapperMobile()?.nativeElement.contains(target) === true;
   }
 
-  private clearSearchDropdown() {
+  private clearSearchDropdown(clearComposeTarget = true) {
     this.searchRequestId++;
     this.searchPending = false;
     this.pendingTabToResults = false;
     this.mention.trigger.set(null);
     this.searchResults.set([]);
+    if (clearComposeTarget) this.resetCompose()
   }
 
   onSelectSearchResult(result: SearchResultView) {
-    this.clearSearchDropdown();
+    this.clearSearchDropdown(true);
     if (result.type === 'channel') {
       this.openSelection.emit({ type: 'channel', id: result.targetId, messageId: result.id, threadId: result.threadId ?? undefined });
     } else {

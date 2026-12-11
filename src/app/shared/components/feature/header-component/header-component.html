@@ -45,7 +45,9 @@
 
     <div class="search_Mobile p-4 w-full flex lg:hidden justify-center">
         <div #searchWrapperMobile class="relative search_mobile_wrap" role="search" aria-label="Nachrichten durchsuchen" (keydown)="onSearchKeydown($event, searchWrapperMobile)">
-            <input #searchMsgInputMobile type="text" autofocus [(ngModel)]="mention.text" (input)="mention.onInput(searchMsgInputMobile)" (keyup)="onSearchFieldClick(searchMsgInputMobile)" (click)="onSearchFieldClick(searchMsgInputMobile)" name="searchMsgMobile" placeholder="Devspace durchsuchen" class="search_mobile_Input" aria-label="Nachrichten suchen">
+            <div class="search_mobile_input_container">
+                <input #searchMsgInputMobile type="text" autofocus [(ngModel)]="mention.text" (input)="mention.onInput(searchMsgInputMobile)" (keyup)="onSearchFieldClick(searchMsgInputMobile)" (click)="onSearchFieldClick(searchMsgInputMobile)" name="searchMsgMobile" placeholder="Devspace durchsuchen" class="search_mobile_Input" aria-label="Nachrichten suchen">
+            </div>
             @if (mention.trigger()) {
                 <app-selection-suggestions
                     [type]="mention.trigger()?.trigger === '#' ? 'channel' : 'member'"
