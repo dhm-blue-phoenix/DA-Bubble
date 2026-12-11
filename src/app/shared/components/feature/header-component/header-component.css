@@ -47,14 +47,22 @@ border-radius: 32px;
 .search_mobile_Input{
 width: 100%;
 box-sizing: border-box;
-border-radius: 32px;
-border: solid 1px var(--btn);
-padding: 8px 24px;
+border: none;
+outline: none;
+padding: 8px 0;
 }
 
-.search_mobile_wrap:focus-within{
-    outline: 2px solid var(--active-border);
-    outline-offset: 2px;
+.search_mobile_input_container{
+width: 100%;
+box-sizing: border-box;
+border: 2px solid transparent;
+border-radius: 32px;
+padding: 0 24px;
+}
+
+.search_mobile_input_container:focus-within{
+border: 2px solid var(--active-border);
+outline: none;
 }
 
 .status_currentUser{
