@@ -36,6 +36,8 @@ export class MainComponent {
     threadScrollToMessageId: string | null = null
     searchResultHighlightId: WritableSignal<string | null> = signal(null)
     private searchResultHighlightTimeout: ReturnType<typeof setTimeout> | null = null
+    mainDraftCacheKey = ''
+    threadDraftCacheKey = ''
     
     chatInput = viewChild(Input)
     chatHistory = viewChild<ElementRef<HTMLDivElement>>('chatHistory')
@@ -176,6 +178,7 @@ async open_Dm(id:string, focusComposer = true){
 
     const dm = await this.db.getChatId(id)
     this.chat_id = dm
+    this.mainDraftCacheKey = `chat:${dm}`
     await this.db.loadMsg('chat', dm)
     if (focusComposer) this.chatInput()?.focus()
 }
@@ -205,6 +208,7 @@ async open_Chat_By_Id(chatId: string, messageId: string, threadId?: string) {
         this.threadScrollToMessageId = messageId
     }
     this.chat_id = chatId
+    this.mainDraftCacheKey = `chat:${chatId}`
     this.mobileShowMenu.set(false)
     await this.db.loadMsg('chat', chatId)
 
@@ -221,6 +225,7 @@ async open_Chat_By_Id(chatId: string, messageId: string, threadId?: string) {
 async open_Chat(id: string, messageId?: string, threadId?: string, focusComposer = true) {
     this.active_type.set('channel')
     this.channel_id = id
+    this.mainDraftCacheKey = `channel:${id}`
     this.scrollToMessageId = threadId ? null : messageId ?? null
     this.mobileShowMenu.set(false)
     this.thread_Open = !!threadId
@@ -279,6 +284,7 @@ async openThread(
     this.thread_Open = true
     if (this.isNarrowDesktop()) this.workspace_Open = false
     this.thread_id = await this.db.getThreadId(messageId)
+    this.threadDraftCacheKey = `thread:${this.thread_id}`
     await this.db.loadMsg('thread', this.thread_id)
 
     if (reloadParent && type === 'channel') await this.db.loadMsg('channel', this.channel_id)

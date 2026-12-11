@@ -78,7 +78,7 @@
                     }
                 </div>
                 @if (active_type() != 'search') {
-                    <app-input  (sent)="send_Content($event)"></app-input>
+                    <app-input [cacheKey]="mainDraftCacheKey" (sent)="send_Content($event)"></app-input>
                 }
             </div>
         </section>
@@ -106,7 +106,7 @@
             <div class="chat_history w-full flex-1 scrollbar_Style overflow-y-auto">
                 <app-thread [rootMessage]="thread_root()" [rootSender]="thread_root_sender()" [rootDateLabel]="thread_root_date_label()" [messages]="thread_messages_with_sender()" [searchResultHighlightId]="searchResultHighlightId()"></app-thread>
             </div>
-                <app-input (sent)="send_Thread_Content($event)"></app-input>
+                <app-input [cacheKey]="threadDraftCacheKey" (sent)="send_Thread_Content($event)"></app-input>
             </div>
         </section>
     }

@@ -1,9 +1,10 @@
-import { Component, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, inject, PLATFORM_ID, viewChild, ElementRef, afterNextRender  } from '@angular/core';
+import { Component, Output, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, inject, PLATFORM_ID, viewChild, ElementRef, afterNextRender, Input as AngularInput, OnChanges, SimpleChanges } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import type { EmojiClickEvent } from 'emoji-picker-element/shared';
 import { MentionService, MentionController } from '../../../services/mention';
 import { SelectionSuggestions } from '../selection-suggestions/selection-suggestions';
+import { DraftCache } from '../../../services/draft-cache';
 
 @Component({
   selector: 'app-input',
@@ -15,8 +16,9 @@ import { SelectionSuggestions } from '../selection-suggestions/selection-suggest
     '(document:click)': 'onDocumentClick($event)',
   },
 })
-export class Input {
+export class Input implements OnChanges {
   @Output() sent = new EventEmitter<string>()
+  @AngularInput() cacheKey = ''
 
   emoji_Dialog = false
   emojiWrapper = viewChild<ElementRef<HTMLElement>>('emojiWrapper')
@@ -24,6 +26,8 @@ export class Input {
   composerInput = viewChild<ElementRef<HTMLElement>>('composerInput')
   atButton = viewChild<ElementRef<HTMLElement>>('atButton')
   mention: MentionController = inject(MentionService).createController()
+  private readonly draftCache = inject(DraftCache)
+  private activeCacheKey = ''
 
   constructor() {
     afterNextRender(() => this.focus()) 
@@ -32,9 +36,25 @@ export class Input {
     }
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['cacheKey']) return
+    this.saveDraft()
+    this.activeCacheKey = this.cacheKey
+    this.mention.text = this.activeCacheKey
+      ? this.draftCache.get(this.activeCacheKey)
+      : ''
+    this.mention.trigger.set(null)
+  }
+
+  onComposerInput(input: HTMLInputElement): void {
+    this.mention.onInput(input)
+    this.saveDraft()
+  }
+
   send() {
     if (!this.mention.text.trim()) return
     this.sent.emit(this.mention.text)
+    this.draftCache.clear(this.activeCacheKey)
     this.mention.text = ''
     this.mention.trigger.set(null)
     this.mention.selectedProfile = null
@@ -47,6 +67,7 @@ export class Input {
 
   addEmoji(event: EmojiClickEvent) {
     if (event.detail.unicode) this.mention.text += event.detail.unicode
+    this.saveDraft()
     this.emoji_Dialog = false
   }
 
@@ -73,6 +94,10 @@ export class Input {
     } else {
       this.mention.trigger.set({ trigger: '@', query: '', start: this.mention.text.length })
     }
+  }
+
+  private saveDraft(): void {
+    if (this.activeCacheKey) this.draftCache.set(this.activeCacheKey, this.mention.text)
   }
 
   focus() {
