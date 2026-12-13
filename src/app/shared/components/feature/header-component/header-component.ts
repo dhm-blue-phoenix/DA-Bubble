@@ -94,9 +94,10 @@ export class HeaderComponent {
     const requestId = ++this.searchRequestId;
     this.activeSearchInput = input
     this.mention.onInput(input);
-    if (this.mention.trigger() === null && this.mention.text.trim().length > 0) {
+    const searchText = input.value
+    if (this.mention.trigger() === null && searchText.trim().length > 0) {
       this.searchPending = true;
-      const result = await this.db.searchMsg(this.mention.text);
+      const result = await this.db.searchMsg(searchText);
       if (requestId !== this.searchRequestId) return;
       this.searchPending = false;
       this.searchResults.set(result ? this.search_content(result) : []);
@@ -112,6 +113,22 @@ export class HeaderComponent {
   }
 
   onSearchKeydown(event: KeyboardEvent, searchWrapper: HTMLElement) {
+    if (event.target instanceof HTMLButtonElement) return
+
+    if (event.key === 'Enter' && this.mention.trigger()) {
+      event.preventDefault()
+      const trigger = this.mention.trigger()
+      if (trigger?.trigger === '@') {
+        const profile = this.mention.profileSuggestions(true)[0]
+        if (profile) this.onSelectProfile(profile)
+        else this.sendDirectTargetMessage()
+      } else if (trigger?.trigger === '#') {
+        const channel = this.mention.channelSuggestions()[0]
+        if (channel) this.onSelectChannel(channel)
+        else this.sendDirectTargetMessage()
+      }
+      return
+    }
     if (event.key === 'Enter') {
       event.preventDefault()
       this.sendDirectTargetMessage()
@@ -140,31 +157,28 @@ export class HeaderComponent {
 
   onSelectProfile(profile: Profile) {
     this.mention.selectProfile(profile);
-    const content = this.selectedTargetContent(profile.name)
-    this.resetCompose()
-    this.clearSearchInput()
-    if (content) {
-      this.sendSearchMessage.emit({ type: 'chat', id: profile.id, content })
-    } else {
-      this.openSelection.emit({ type: 'chat', id: profile.id })
-    }
+    this.focusSearchInput()
   }
 
   onSelectChannel(channel: ChannelIdAndName) {
     this.mention.selectChannel(channel);
-    const content = this.selectedTargetContent(channel.name)
-    this.resetCompose()
-    this.clearSearchInput()
-    if (content) {
-      this.sendSearchMessage.emit({ type: 'channel', id: channel.id, content })
-    } else {
-      this.openSelection.emit({ type: 'channel', id: channel.id })
-    }
+    this.focusSearchInput()
   }
 
   private sendDirectTargetMessage(): void {
     const text = this.mention.text.trim()
     if (!text) return
+
+    const directTarget = this.getDirectTarget()
+    if (directTarget) {
+      this.sendSearchMessage.emit(directTarget)
+      this.finishDirectSend()
+    }
+  }
+
+  private getDirectTarget(): { type: 'chat' | 'channel'; id: string; content: string } | null {
+    const text = this.mention.text.trim()
+    if (!text) return null
 
     const profile = this.db.profiles()
       .filter(candidate => text.toLocaleLowerCase().startsWith(`@${candidate.name.toLocaleLowerCase()}`))
@@ -175,11 +189,8 @@ export class HeaderComponent {
       })
     if (profile) {
       const content = text.slice(profile.name.length + 1).trim()
-      if (content) {
-        this.sendSearchMessage.emit({ type: 'chat', id: profile.id, content })
-        this.finishDirectSend()
-      }
-      return
+      if (content) return { type: 'chat', id: profile.id, content }
+      return null
     }
 
     const channel = this.db.channels()
@@ -191,26 +202,14 @@ export class HeaderComponent {
       })
     if (channel) {
       const content = text.slice(channel.name.length + 1).trim()
-      if (content) {
-        this.sendSearchMessage.emit({ type: 'channel', id: channel.id, content })
-        this.finishDirectSend()
-      }
+      if (content) return { type: 'channel', id: channel.id, content }
     }
+    return null
   }
 
   private finishDirectSend(): void {
     this.resetCompose()
     this.clearSearchInput()
-  }
-
-  private selectedTargetContent(targetName: string): string {
-    const target = this.mention.text
-    const targetPrefix = target.slice(0, targetName.length + 1)
-    if (targetPrefix.toLocaleLowerCase() !== `@${targetName}`.toLocaleLowerCase()
-      && targetPrefix.toLocaleLowerCase() !== `#${targetName}`.toLocaleLowerCase()) {
-      return ''
-    }
-    return target.slice(targetName.length + 1).trim()
   }
 
   private resetCompose(): void {
@@ -224,6 +223,16 @@ export class HeaderComponent {
       const input = this.activeSearchInput
       if (!input) return
       input.value = this.mention.text
+    }, { injector: this.injector })
+  }
+
+  private focusSearchInput(): void {
+    afterNextRender(() => {
+      const input = this.activeSearchInput
+      if (!input) return
+      input.value = this.mention.text
+      input.focus()
+      input.setSelectionRange(input.value.length, input.value.length)
     }, { injector: this.injector })
   }
 
