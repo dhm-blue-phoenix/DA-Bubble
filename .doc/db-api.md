@@ -23,7 +23,7 @@ Fassade/Aggregator für die Datenbank-Funktionen. Bündelt die Sub-Services und 
 - **`register(user_email, user_password, user_name, user_avatar)`**: `Promise<false | void>` – Registriert einen Benutzer; `false` bei bereits verwendeter E-Mail oder einem abgefangenen Fehler, andernfalls `undefined` bei Erfolg. Bei erfolgreicher Registrierung wird die Seite neu geladen.
 - **`login(user_email, user_password)`**: `Promise<boolean>` – Meldet einen Benutzer mit E-Mail & Passwort an; `true` bei Erfolg, `false` bei einem abgefangenen Fehler.
 - **`loginWithGoogle()`**: `Promise<void>` – Meldet den Benutzer über Google OAuth an.
-- **`logout()`**: `Promise<void>` – Meldet den Benutzer ab und setzt alle Signals zurück.
+- **`logout()`**: `Promise<void>` – Meldet den Benutzer ab, entfernt dessen Nachrichten-Cache aus dem Browser-Speicher und setzt alle Signals zurück.
 - **`checkExistEmailForNewUser(email)`**: `Promise<boolean>` – Prüft, ob die E-Mail bereits registriert ist; bei einem abgefangenen Fehler ist das Ergebnis `false`.
 - **`sendEmailForPasswordReset(email)`**: `Promise<void>` – Sendet E-Mail zum Passwort-Zurücksetzen.
 - **`updatePassword(newPassword)`**: `Promise<void>` – Ändert das Passwort des Benutzers.
@@ -169,12 +169,12 @@ Hilfs-Service für Nachrichtenprüfung und Browser-Benachrichtigungen. Diese Ben
 ---
 
 ## 5. DatabaseMessages (`db-messages.ts`)
-Verwaltet das Senden, Empfangen und Bearbeiten von Nachrichten sowie Emoji-Reaktionen. Im Browser abonniert der Service Realtime-Änderungen an `messages` und `reactions`; auf dem Server wird kein Realtime-Channel angelegt. Neue Direktchat-Nachrichten gelangen nur dann ins Chat-Signal, wenn ihre `chat_id` der aktuellen Chat-ID entspricht. Kanalnachrichten ohne `thread_id` werden ins Kanal-Signal und Nachrichten mit `thread_id` ins Thread-Signal eingefügt; diese beiden Signal-Updates filtern nicht nach der aktuell geöffneten Kanal- beziehungsweise Thread-ID. Updates und Reaktionen werden auf den jeweils vorhandenen Signal-Listen angewendet. Bei einem neuen Nachrichten-Event wird außerdem `checkCurrentChat` für Browser-Notifications aufgerufen.
+Verwaltet das Senden, Empfangen und Bearbeiten von Nachrichten sowie Emoji-Reaktionen. Im Browser abonniert der Service Realtime-Änderungen an `messages` und `reactions`; auf dem Server wird kein Realtime-Channel angelegt. Nachrichten werden nur dem jeweils passenden Chat-, Kanal- oder Thread-Signal hinzugefügt. Bereits geladene Unterhaltungen werden pro Benutzer und Unterhaltung in `localStorage` zwischengespeichert. Bei Direktnachrichten wird zusätzlich die Zuordnung zwischen Gesprächspartner und Chat-ID gespeichert, damit der Nachrichten-Cache beim erneuten Öffnen ohne vorherige Serverabfrage geladen werden kann. Der Cache wird zuerst angezeigt; die Serverabfrage startet anschließend und lädt bei vorhandenem Cache nur Nachrichten ab dem letzten gespeicherten Zeitstempel. Ergebnisse werden anhand ihrer ID zusammengeführt. Realtime-Nachrichten, Bearbeitungen und Reaktionen aktualisieren vorhandene Cache-Einträge. Der Cache wird beim Abmelden für den betreffenden Benutzer entfernt. Die Daten liegen unverschlüsselt im Browser-Speicher und sind für JavaScript derselben Origin zugänglich. Bei einem neuen Nachrichten-Event wird außerdem `checkCurrentChat` für Browser-Notifications aufgerufen.
 
 ### `getMessages`
-- **Zweck:** Lädt Nachrichten für Chat, Channel oder Thread sortiert nach Erstellungsdatum.
+- **Zweck:** Lädt Nachrichten für Chat, Channel oder Thread sortiert nach Erstellungsdatum. Bei einem Cache-Treffer werden Nachrichten sofort aus `localStorage` angezeigt und anschließend nur der neuere Nachrichtenbereich aus Supabase abgefragt. Ohne Cache wird die vollständige Unterhaltung geladen.
 - **Eingabe:** `msgType` ('chat' | 'channel' | 'thread'), `id` (string)
-- **Ausgabe:** `Promise<void>` (Aktualisiert das jeweilige Signal `_chat_messages`, `_channel_messages` oder `_thread_messages`; lädt Reaktionen mit und ergänzt bei Nachrichten mit Thread die Antwortanzahl.)
+- **Ausgabe:** `Promise<void>` (Aktualisiert das jeweilige Signal `_chat_messages`, `_channel_messages` oder `_thread_messages`; lädt Reaktionen mit und ergänzt bei Nachrichten mit Thread die Antwortanzahl. Neue Ergebnisse werden nach Nachrichten-ID dedupliziert und in chronologischer Reihenfolge in den Cache übernommen.)
 
 ### `createNewMessage`
 - **Zweck:** Erstellt eine neue Nachricht in der Datenbank.
