@@ -19,6 +19,7 @@ describe('MainComponent loading animations', () => {
       isLogin: signal(false),
       getCurrentUserId: () => 'user-1',
       getChannels: vi.fn().mockResolvedValue(undefined),
+      getCachedChatId: vi.fn().mockReturnValue(null),
       getChatId: vi.fn().mockResolvedValue('chat-1'),
       loadMsg: vi.fn().mockResolvedValue(undefined),
       getChannelContent: vi.fn().mockResolvedValue(undefined),
@@ -179,5 +180,79 @@ describe('MainComponent loading animations', () => {
 
     expect(mockDb.getChatId).toHaveBeenCalledTimes(1);
     expect(mockDb.loadMsg).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the cached direct chat ID before looking up the chat on the server', async () => {
+    const mockDb = createMockDatabase({
+      getCachedChatId: vi.fn().mockReturnValue('chat-cached'),
+    });
+
+    TestBed.configureTestingModule({
+      imports: [MainComponent],
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: Database, useValue: mockDb },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(MainComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    await component.open_Dm('user-2', false);
+
+    expect(mockDb.getChatId).not.toHaveBeenCalled();
+    expect(mockDb.loadMsg).toHaveBeenCalledWith('chat', 'chat-cached');
+  });
+
+  it('shows cached messages while the server refresh is still pending', async () => {
+    let resolveLoad!: () => void;
+    const loadPromise = new Promise<void>((resolve) => {
+      resolveLoad = resolve;
+    });
+    const chatMsg = signal<any[]>([]);
+    const cachedMessage = {
+      id: 'cached-message',
+      content: 'Cached chat message',
+      created_at: '2026-12-13T12:00:00Z',
+      edited_at: null,
+      sender_id: 'user-2',
+      reactions: [],
+    };
+    const mockDb = createMockDatabase({
+      chatMsg,
+      getCachedChatId: vi.fn().mockReturnValue('chat-cached'),
+      loadMsg: vi.fn().mockImplementation(() => {
+        chatMsg.set([cachedMessage]);
+        return loadPromise;
+      }),
+    });
+
+    TestBed.configureTestingModule({
+      imports: [MainComponent],
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: Database, useValue: mockDb },
+      ],
+    });
+
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(MainComponent);
+      fixture.detectChanges();
+      const openPromise = fixture.componentInstance.open_Dm('user-2', false);
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Cached chat message');
+
+      resolveLoad();
+      await openPromise;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

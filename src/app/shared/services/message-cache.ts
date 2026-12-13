@@ -74,6 +74,50 @@ export class MessageCache {
     }
   }
 
+  readChatId(userId: string, partnerId: string): string | null {
+    const storage = this.getStorage();
+    if (!storage || !userId || !partnerId) return null;
+
+    try {
+      return storage.getItem(this.getChatIdKey(userId, partnerId)) || null;
+    } catch (error) {
+      console.warn('[Message cache] Could not read cached direct chat ID.', error);
+      return null;
+    }
+  }
+
+  writeChatId(userId: string, partnerId: string, chatId: string): void {
+    const storage = this.getStorage();
+    if (!storage || !userId || !partnerId || !chatId) return;
+
+    try {
+      storage.setItem(this.getChatIdKey(userId, partnerId), chatId);
+    } catch (error) {
+      console.warn('[Message cache] Could not save cached direct chat ID.', error);
+    }
+  }
+
+  findChatIdForPartner(userId: string, partnerId: string): string | null {
+    const storage = this.getStorage();
+    if (!storage || !userId || !partnerId) return null;
+
+    const chatPrefix = `${CACHE_PREFIX}${encodeURIComponent(userId)}:chat:`;
+    try {
+      for (let index = 0; index < storage.length; index++) {
+        const key = storage.key(index);
+        if (!key?.startsWith(chatPrefix)) continue;
+
+        const conversationId = decodeURIComponent(key.slice(chatPrefix.length));
+        const messages = this.read(userId, 'chat', conversationId);
+        if (messages?.some((message) => message.sender_id === partnerId)) return conversationId;
+      }
+    } catch (error) {
+      console.warn('[Message cache] Could not find a cached direct chat.', error);
+    }
+
+    return null;
+  }
+
   mergeIfCached(
     userId: string,
     type: MsgType,
@@ -116,6 +160,10 @@ export class MessageCache {
 
   private getKey(userId: string, type: MsgType, conversationId: string): string {
     return `${CACHE_PREFIX}${encodeURIComponent(userId)}:${type}:${encodeURIComponent(conversationId)}`;
+  }
+
+  private getChatIdKey(userId: string, partnerId: string): string {
+    return `${CACHE_PREFIX}${encodeURIComponent(userId)}:chat-id:${encodeURIComponent(partnerId)}`;
   }
 
   private isCachedMessages(value: unknown): value is CachedMessages {

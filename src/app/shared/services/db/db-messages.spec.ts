@@ -335,11 +335,18 @@ describe('DatabaseMessages', () => {
           created_at: '2026-06-28T12:01:00.000Z',
         };
         mockMessageCache.read.mockReturnValueOnce([cachedMessage]);
+        messagesChain.order.mockImplementation(() => {
+          expect(service._chat_messages()).toEqual([cachedMessage]);
+          return messagesChain;
+        });
         messagesChain.then.mockImplementation((onfulfilled: any) =>
           Promise.resolve({ data: [cachedMessage, newMessage], error: null }).then(onfulfilled),
         );
 
-        await service.getMessages('chat', 'chat_1');
+        const loadPromise = service.getMessages('chat', 'chat_1');
+        expect(service._chat_messages()).toEqual([cachedMessage]);
+        expect(messagesChain.order).not.toHaveBeenCalled();
+        await loadPromise;
 
         expect(messagesChain.gte).toHaveBeenCalledWith('created_at', cachedMessage.created_at);
         expect(service._chat_messages()).toEqual([cachedMessage, newMessage]);

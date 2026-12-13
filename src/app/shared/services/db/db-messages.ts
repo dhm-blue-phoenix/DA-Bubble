@@ -295,6 +295,11 @@ export class DatabaseMessages implements OnDestroy {
     loadingSignal.set(cachedMessages === null);
     this.loadingMessageEvents.set(cacheKey, { sequence: seq, messages: [] });
     try {
+      if (cachedMessages !== null && isPlatformBrowser(this.platformId)) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        if (seq !== this.messageRequestSeq[msgType]) return;
+      }
+
       let query = this.supabase
         .from('messages')
         .select(`id, content, created_at, edited_at, sender_id, reactions(emoji, user_id), threads!threads_root_message_id_fkey(id)`)

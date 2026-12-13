@@ -52,11 +52,11 @@ export class MainComponent {
     showProfilesLoading = delayedLoading(this.profilesLoading)
     showChatHeaderLoading = delayedLoading(() => this.active_type() === 'chat' && !this.dm_partner())
     messagesLoading = signal(false)
-    showMessagesLoading = delayedLoading(this.messagesLoading)
+    showMessagesLoading = delayedLoading(() => this.messagesLoading() && this.active_content().length === 0)
     channelHeaderLoading = signal(false)
     showChannelHeaderLoading = delayedLoading(this.channelHeaderLoading)
     threadLoading = signal(false)
-    showThreadLoading = delayedLoading(this.threadLoading)
+    showThreadLoading = delayedLoading(() => this.threadLoading() && this.db.threadMsg().length === 0)
     sendingMain = signal(false)
     showSendingMain = delayedLoading(this.sendingMain)
     sendingThread = signal(false)
@@ -209,6 +209,7 @@ async open_Dm(id:string, focusComposer = true){
     }
 
     const seq = ++this.mainViewSeq
+    const cachedDm = this.db.getCachedChatId(id)
     this.activeDmUserId = id
     this.db.clearChatMessages()
     this.scrollToMessageId = null
@@ -221,7 +222,7 @@ async open_Dm(id:string, focusComposer = true){
 
     const openTask = (async () => {
         try {
-            const dm = await this.db.getChatId(id)
+            const dm = cachedDm ?? await this.db.getChatId(id)
             if (seq !== this.mainViewSeq) return
             this.chat_id = dm
             this.mainDraftCacheKey = `chat:${dm}`
@@ -474,7 +475,8 @@ async openThread(
     if (this.isNarrowDesktop()) this.workspace_Open = false
 
     try {
-        this.thread_id = await this.db.getThreadId(messageId)
+        const cachedThreadId = this.active_content().find(message => message.id === messageId)?.threads?.id
+        this.thread_id = cachedThreadId ?? await this.db.getThreadId(messageId)
         if (seq !== this.threadViewSeq) return
         this.threadDraftCacheKey = `thread:${this.thread_id}`
         await this.db.loadMsg('thread', this.thread_id)

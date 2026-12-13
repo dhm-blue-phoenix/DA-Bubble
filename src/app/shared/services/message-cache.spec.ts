@@ -51,6 +51,21 @@ describe('MessageCache', () => {
     expect(cache.read('user-2', 'chat', 'chat-1')).toBeNull();
   });
 
+  it('stores direct chat IDs separately for each user', () => {
+    cache.writeChatId('user-1', 'user-2', 'chat-1');
+
+    expect(cache.readChatId('user-1', 'user-2')).toBe('chat-1');
+    expect(cache.readChatId('user-3', 'user-2')).toBeNull();
+  });
+
+  it('finds an existing direct chat from its cached partner messages', () => {
+    cache.write('user-1', 'chat', 'chat-1', [
+      { ...message('msg-1', '2026-12-13T12:00:00.000Z'), sender_id: 'user-2' },
+    ]);
+
+    expect(cache.findChatIdForPartner('user-1', 'user-2')).toBe('chat-1');
+  });
+
   it('merges realtime messages without duplicates and keeps chronological order', () => {
     const original = message('msg-1', '2026-12-13T12:00:00.000Z');
     cache.write('user-1', 'chat', 'chat-1', [original]);
@@ -68,10 +83,14 @@ describe('MessageCache', () => {
   it('clears only the signed-out user cache', () => {
     cache.write('user-1', 'chat', 'chat-1', [message('msg-1', '2026-12-13T12:00:00.000Z')]);
     cache.write('user-2', 'chat', 'chat-1', [message('msg-2', '2026-12-13T12:00:00.000Z')]);
+    cache.writeChatId('user-1', 'user-2', 'chat-1');
+    cache.writeChatId('user-2', 'user-1', 'chat-2');
 
     cache.removeUser('user-1');
 
     expect(cache.read('user-1', 'chat', 'chat-1')).toBeNull();
     expect(cache.read('user-2', 'chat', 'chat-1')).toHaveLength(1);
+    expect(cache.readChatId('user-1', 'user-2')).toBeNull();
+    expect(cache.readChatId('user-2', 'user-1')).toBe('chat-2');
   });
 });

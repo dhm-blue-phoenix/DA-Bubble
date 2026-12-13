@@ -15,6 +15,7 @@ import { Messages, SearchMessages } from '../interfaces/messages';
 import { SignalChannel, SignalChannels } from '../interfaces/db/db-channels';
 import { MsgType, ReactionResult } from '../interfaces/db/db-messages';
 import { isPlatformBrowser } from '@angular/common';
+import { MessageCache } from './message-cache';
 
 @Injectable({
   providedIn: 'root',
@@ -25,6 +26,7 @@ export class Database {
 
   private readonly db_profiles: DatabaseProfiles = inject(DatabaseProfiles);
   private readonly db_auth: DatabaseAuth = inject(DatabaseAuth);
+  private readonly messageCache: MessageCache = inject(MessageCache);
   private readonly db_chats: DatabaseChats = inject(DatabaseChats);
   private readonly db_messages: DatabaseMessages = inject(DatabaseMessages);
   private readonly db_channels: DatabaseChannels = inject(DatabaseChannels);
@@ -257,7 +259,23 @@ export class Database {
    * @returns {Promise<string>} The chat ID, or an empty string.
    */
   public async getChatId(otherUserId: string): Promise<string> {
-    return await this.safeCall((): Promise<string> => this.db_chats.getChatId(this.db_auth.getCurrentUserId(), otherUserId), '');
+    const userId = this.db_auth.getCurrentUserId();
+    const chatId = await this.safeCall(
+      (): Promise<string> => this.db_chats.getChatId(userId, otherUserId),
+      '',
+    );
+    if (chatId) this.messageCache.writeChatId(userId, otherUserId, chatId);
+    return chatId;
+  }
+
+  public getCachedChatId(otherUserId: string): string | null {
+    const userId = this.db_auth.getCurrentUserId();
+    const cachedChatId = this.messageCache.readChatId(userId, otherUserId);
+    if (cachedChatId) return cachedChatId;
+
+    const inferredChatId = this.messageCache.findChatIdForPartner(userId, otherUserId);
+    if (inferredChatId) this.messageCache.writeChatId(userId, otherUserId, inferredChatId);
+    return inferredChatId;
   }
 
   /**
