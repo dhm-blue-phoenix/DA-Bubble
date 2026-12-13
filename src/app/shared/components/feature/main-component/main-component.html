@@ -58,8 +58,16 @@
         <section class="chat flex flex-col bg-white flex-1 min-w-0" [class.mobile_active]="!mobileShowMenu()">
             <div class="mobile_devspace_bar flex items-center gap-1 lg:hidden">
                 <button type="button" (click)="backToMenu()" class="back_btn" aria-label="Zurück zur Auswahl"><img class="size-6" src="assets/svg/icons/icon_black/keyboard_arrow_down_black.svg" alt=""></button>
-                <img class="size-8" src="assets/svg/devspace/Workspace logo.svg" alt="workspace">
+                <img class="size-[40px]" src="assets/svg/devspace/Workspace logo.svg" alt="workspace">
                 <h2>Devspace</h2>
+                @if (currentUser()) {
+                    <button type="button" (click)="openUserProfileDialog()" class="ml-auto flex items-center gap-2 rounded-full hover:bg-[var(--hover-bg)]" [attr.aria-label]="'Profil von ' + currentUser()?.name + ' öffnen'">
+                        <div class="relative size-[40px]">
+                            <img class="size-[40px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (currentUser()?.avatar || '1') + '.svg'" alt="">
+                        </div>
+                        <span class="text-sm font-semibold hidden sm:inline">{{ currentUser()?.name }}</span>
+                    </button>
+                }
             </div>
             <div class="chat_header flex justify-between xl:px-[42px] px-[16px] py-[8px] lg:py-[24px] border-b-2 border-black/10 shadow-sm">
                 <app-chat-header class ="contents" [type]="active_type()" [dmPartner]="dm_partner()" [isSelfChat]="is_self_chat()" [channelInfo]="channel_info()" [memberProfiles]="channel_member_profiles()" (openChannelInfo)="dialog_mode.set('editChannel')" (openAddMember)="openDialogNear($event, 'members')" (openMembers)="openDialogNear($event, 'members')" (openSelection)="onOpenSelection($event)"></app-chat-header>
@@ -87,8 +95,16 @@
         <section class="thread bg-white flex flex-col" [class.mobile_active]="!mobileShowMenu()">
                 <div class="mobile_devspace_bar flex items-center gap-2 lg:hidden">
                     <button type="button" (click)="backToMenu()" class="back_btn" aria-label="Zurück zur Auswahl"><img class="size-6" src="assets/svg/icons/icon_black/arrow_back_black.svg" alt=""></button>
-                    <img class="size-8" src="assets/svg/devspace/Workspace logo.svg" alt="workspace">
+                    <img class="size-[40px]" src="assets/svg/devspace/Workspace logo.svg" alt="workspace">
                     <h2>Devspace</h2>
+                    @if (currentUser()) {
+                        <button type="button" (click)="openUserProfileDialog()" class="ml-auto flex items-center gap-2 rounded-full hover:bg-[var(--hover-bg)]" [attr.aria-label]="'Profil von ' + currentUser()?.name + ' öffnen'">
+                            <div class="relative size-[40px]">
+                                <img class="size-[40px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (currentUser()?.avatar || '1') + '.svg'" alt="">
+                            </div>
+                            <span class="text-sm font-semibold hidden sm:inline">{{ currentUser()?.name }}</span>
+                        </button>
+                    }
                 </div>
                 <div class="chat_header flex justify-between xl:px-[42px] px-[16px] py-[8px] lg:py-[24px] border-b-2 border-black/10 shadow-sm">
                     <div class="flex items-center gap-2">

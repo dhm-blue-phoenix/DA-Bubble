@@ -1,6 +1,9 @@
 @if (type === 'chat') {
     <div class="flex items-center gap-2">
-        <img class="size-[40px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (dmPartner?.avatar || '1') + '.svg'" alt="avatar">
+        <div class="relative size-[40px]">
+            <img class="size-[40px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (dmPartner?.avatar || '1') + '.svg'" alt="avatar">
+            <div class="status_User mobile_chat_status lg:hidden" [class]="dmPartner?.status"></div>
+        </div>
         <h2>{{ dmPartner?.name }}{{ isSelfChat ? ' (Du)' : '' }}</h2>
     </div>
 } 
