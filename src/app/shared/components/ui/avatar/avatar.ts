@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { delayedLoading } from '../../../services/delayed-loading';
 
 @Component({
   selector: 'app-avatar',
@@ -15,7 +16,7 @@ import {
     'class': 'relative inline-block shrink-0 overflow-hidden rounded-full',
   },
   template: `
-    @if (!isReady()) {
+    @if (showSkeleton()) {
       <div class="skeleton-shimmer absolute inset-0 rounded-full" aria-hidden="true"></div>
     }
     @if (resolvedSrc(); as imgSrc) {
@@ -60,6 +61,7 @@ export class Avatar {
     const currentSrc = this.resolvedSrc();
     return !!currentSrc && this.loadedSrc() === currentSrc;
   });
+  protected readonly showSkeleton = delayedLoading(() => !this.isReady());
 
   constructor() {
     effect(() => {

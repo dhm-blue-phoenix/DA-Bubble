@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { Avatar } from './avatar';
 
 describe('Avatar loading state', () => {
@@ -8,27 +9,40 @@ describe('Avatar loading state', () => {
     });
   });
 
-  it('shows a shimmer skeleton while loading or before image load completes', () => {
-    const fixture = TestBed.createComponent(Avatar);
-    fixture.componentRef.setInput('loading', true);
-    fixture.detectChanges();
+  it('delays the shimmer until loading lasts 1.5 seconds', () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(Avatar);
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeNull();
+      expect(fixture.nativeElement.querySelector('img')).toBeNull();
 
-    fixture.componentRef.setInput('loading', false);
-    fixture.componentRef.setInput('avatar', '2');
-    fixture.detectChanges();
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeTruthy();
 
-    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
-    expect(img).toBeTruthy();
-    expect(img.classList.contains('opacity-0')).toBe(true);
-    expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeTruthy();
+      fixture.componentRef.setInput('loading', false);
+      fixture.componentRef.setInput('avatar', '2');
+      fixture.detectChanges();
 
-    img.dispatchEvent(new Event('load'));
-    fixture.detectChanges();
+      const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+      expect(img).toBeTruthy();
+      expect(img.classList.contains('opacity-0')).toBe(true);
+      expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeTruthy();
 
-    expect(img.classList.contains('opacity-100')).toBe(true);
-    expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeNull();
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeTruthy();
+
+      img.dispatchEvent(new Event('load'));
+      fixture.detectChanges();
+
+      expect(img.classList.contains('opacity-100')).toBe(true);
+      expect(fixture.nativeElement.querySelector('.skeleton-shimmer')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

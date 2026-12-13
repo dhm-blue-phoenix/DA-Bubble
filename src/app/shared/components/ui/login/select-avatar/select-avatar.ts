@@ -6,6 +6,7 @@ import { UserFeedback } from '../user-feedback/user-feedback';
 import { isPlatformBrowser, Location } from '@angular/common';
 import { Profile } from '../../../../interfaces/profile';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 import { Avatar } from '../../avatar/avatar';
 
 interface RouterState {
@@ -29,6 +30,7 @@ export class SelectAvatar {
   private readonly location = inject(Location);
   show_feedback: WritableSignal<boolean> = signal(false);
   loading: WritableSignal<boolean> = signal(false);
+  showLoading = delayedLoading(this.loading);
   avatars: number[] = [1, 2, 3, 4, 5, 6];
   set_avatar: string = '';
   public googleProfileName: string | null = null;

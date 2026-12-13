@@ -13,8 +13,8 @@
             <div class="flex justify-between items-center">
                 <span class="font-bold text-lg">Channel-Name</span>
                 <button (click)="toggleEditName()" [disabled]="name.invalid || saving || leaving" [attr.aria-busy]="saving && activeSaveTarget === 'name'" class="btn-link-spinner relative inline-flex items-center justify-center text-[var(--hover-text)] font-semibold hover:font-bold disabled:opacity-50 disabled:hover:font-semibold">
-                    <span [class.invisible]="saving && activeSaveTarget === 'name'">Speichern</span>
-                    @if (saving && activeSaveTarget === 'name') {
+                    <span [class.invisible]="showSaving && activeSaveTarget === 'name'">Speichern</span>
+                    @if (showSaving && activeSaveTarget === 'name') {
                         <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="18"></app-spinner>
                     }
                 </button>
@@ -37,7 +37,7 @@
                 <span class="text-lg">#</span>
                 @if (channelInfo) {
                     <span class="text-lg">{{ channelInfo.name }}</span>
-                } @else {
+                } @else if (showChannelLoading()) {
                     <div class="h-[18px] w-40 rounded-md skeleton-shimmer" aria-hidden="true"></div>
                 }
             </div>
@@ -48,8 +48,8 @@
         <div class="flex justify-between items-center">
             <span class="font-bold text-lg">Beschreibung</span>
             <button (click)="toggleEditDescription()" [disabled]="saving || leaving" [attr.aria-busy]="saving && activeSaveTarget === 'description'" class="btn-link-spinner relative inline-flex items-center justify-center text-[var(--hover-text)] font-semibold hover:font-bold disabled:opacity-50">
-                <span [class.invisible]="saving && activeSaveTarget === 'description'">{{ editingDescription ? 'Speichern' : 'Bearbeiten' }}</span>
-                @if (saving && activeSaveTarget === 'description') {
+                <span [class.invisible]="showSaving && activeSaveTarget === 'description'">{{ editingDescription ? 'Speichern' : 'Bearbeiten' }}</span>
+                @if (showSaving && activeSaveTarget === 'description') {
                     <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="18"></app-spinner>
                 }
             </button>
@@ -62,7 +62,7 @@
             <div class="text_area scrollbar_Style">
                 @if (channelInfo) {
                     <span class="text-black/70 outline-none w-full resize-none">{{ channelInfo.description }}</span>
-                } @else {
+                } @else if (showChannelLoading()) {
                     <div class="flex flex-col gap-2" aria-hidden="true">
                         <div class="h-[16px] w-3/4 rounded-md skeleton-shimmer"></div>
                         <div class="h-[16px] w-1/2 rounded-md skeleton-shimmer"></div>
@@ -78,7 +78,7 @@
             <span class="font-bold text-xl">Erstellt von</span>
             @if (channelCreator) {
                 <span class="text-[var(--hover-text)] text-2xl font-bold">{{ channelCreator.name }}</span>
-            } @else {
+            } @else if (showCreatorLoading()) {
                 <div class="h-[24px] w-40 rounded-md skeleton-shimmer" aria-hidden="true"></div>
             }
         </div>
@@ -86,8 +86,8 @@
 
     <div class="bg-white w-full flex justify-end">
         <button (click)="leave.emit()" [disabled]="saving || leaving" [attr.aria-busy]="leaving" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
-            <span [class.invisible]="leaving">Channel verlassen</span>
-            @if (leaving) {
+            <span [class.invisible]="showLeaving">Channel verlassen</span>
+            @if (showLeaving) {
                 <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
             }
         </button>

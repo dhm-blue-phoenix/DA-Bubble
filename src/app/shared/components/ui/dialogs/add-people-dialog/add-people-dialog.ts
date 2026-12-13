@@ -7,6 +7,7 @@ import { Profile } from '../../../../interfaces/profile';
 import { SelectionSuggestions } from '../../selection-suggestions/selection-suggestions';
 import { Avatar } from '../../avatar/avatar';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 @Component({
   selector: 'app-add-people-dialog',
@@ -25,6 +26,7 @@ export class AddPeopleDialog {
   selectedProfiles: WritableSignal<Profile[]> = signal([])
   searchFocused: WritableSignal<boolean> = signal(false)
   loading: WritableSignal<boolean> = signal(false)
+  showLoading = delayedLoading(this.loading)
 
   suggestions = computed(() => {
     return this.mentionService.filterProfiles(this.searchText())

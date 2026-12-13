@@ -1,8 +1,9 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SignalChannel } from '../../../../interfaces/db/db-channels';
 import { Profile } from '../../../../interfaces/profile';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 @Component({
   selector: 'app-edit-channel-dialog',
@@ -11,9 +12,17 @@ import { Spinner } from '../../spinner/spinner';
   styleUrl: './edit-channel-dialog.css',
 })
 export class EdithannelDialog implements OnChanges {
-  @Input() channelCreator: Profile | null = null
+  private readonly _channelCreator = signal<Profile | null>(null)
+  @Input() set channelCreator(value: Profile | null) {
+    this._channelCreator.set(value)
+  }
+  get channelCreator(): Profile | null {
+    return this._channelCreator()
+  }
   @Input() saving = false
+  @Input() showSaving = false
   @Input() leaving = false
+  @Input() showLeaving = false
   @Output() closed = new EventEmitter<void>()
   @Output() save = new EventEmitter<{ name: string; description: string }>()
   @Output() leave = new EventEmitter<void>()
@@ -24,15 +33,17 @@ export class EdithannelDialog implements OnChanges {
   nameDraft = ''
   descriptionDraft = ''
 
-  private _channelInfo: SignalChannel = null
+  private readonly _channelInfo = signal<SignalChannel>(null)
+  showChannelLoading = delayedLoading(() => !this._channelInfo())
+  showCreatorLoading = delayedLoading(() => !this._channelCreator())
 
   @Input() set channelInfo(value: SignalChannel) {
-    this._channelInfo = value
+    this._channelInfo.set(value)
     if (!this.editingName) this.nameDraft = value?.name ?? ''
     if (!this.editingDescription) this.descriptionDraft = value?.description ?? ''
   }
   get channelInfo(): SignalChannel {
-    return this._channelInfo
+    return this._channelInfo()
   }
 
   ngOnChanges(changes: SimpleChanges) {

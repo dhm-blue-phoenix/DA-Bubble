@@ -38,8 +38,8 @@
             
             <div class="bg-white rounded-b-3xl w-full max-w-[720px] pb-10 flex justify-end">
                 <button type="button" (click)="add_new_Channel ()" [disabled]="channelname.invalid || loading()" [attr.aria-busy]="loading()" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
-                    <span [class.invisible]="loading()">Erstellen</span>
-                    @if (loading()) {
+                    <span [class.invisible]="showLoading()">Erstellen</span>
+                    @if (showLoading()) {
                         <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
                     }
                 </button>

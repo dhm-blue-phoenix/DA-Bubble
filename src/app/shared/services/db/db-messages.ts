@@ -9,6 +9,7 @@ import { DatabaseThreads } from './db-threads';
 import { Message, Messages, Reaction, SearchMessages } from '../../interfaces/messages';
 import { MsgType, NewMessage, ReactionResult } from '../../interfaces/db/db-messages';
 import { DbPostgrestError } from '../../interfaces/db-error';
+import { MessageCache, mergeMessageLists } from '../message-cache';
 
 @Injectable({
   providedIn: 'root',
@@ -18,7 +19,14 @@ export class DatabaseMessages implements OnDestroy {
   private readonly supabase: SupabaseClient = inject(Supabase)['supabase'];
   private readonly db_msg_helper: DatabaseMessageHelper = inject(DatabaseMessageHelper);
   private readonly db_threads: DatabaseThreads = inject(DatabaseThreads);
+  private readonly messageCache: MessageCache = inject(MessageCache);
   private readonly channels?: RealtimeChannel;
+  private readonly currentConversationIds: Record<MsgType, string> = {
+    chat: '',
+    channel: '',
+    thread: '',
+  };
+  private readonly loadingMessageEvents = new Map<string, { sequence: number; messages: Messages }>();
 
   /** Signal for direct chat messages. */
   public readonly _chat_messages: WritableSignal<Messages> = signal<Messages>([]);
@@ -89,19 +97,42 @@ export class DatabaseMessages implements OnDestroy {
    */
   private async insertEventMessage(payload: RealtimePostgresChangesPayload<object>): Promise<void> {
     const message: Message = payload.new as Message;
-    if (message.chat_id && !message.thread_only && this.db_msg_helper.checkChat(this.currentChatId, message)) {
+    if (message.chat_id && !message.thread_only && !message.thread_id) {
+      this.cacheRealtimeMessage('chat', message.chat_id, message);
+      this.recordLoadingMessage('chat', message.chat_id, message);
+    }
+    if (
+      message.chat_id &&
+      !message.thread_only &&
+      !message.thread_id &&
+      this.db_msg_helper.checkChat(this.currentChatId, message)
+    ) {
       this._chat_messages.update(
         (list: Messages): Messages => this.eventHelperInsertMessage(list, message),
       );
     }
-    if (message.channel_id && !message.thread_id)
+    if (message.channel_id && !message.thread_id) {
+      this.cacheRealtimeMessage('channel', message.channel_id, message);
+      this.recordLoadingMessage('channel', message.channel_id, message);
+    }
+    if (
+      message.channel_id &&
+      !message.thread_id &&
+      this.currentConversationIds.channel === message.channel_id
+    ) {
       this._channel_messages.update(
         (list: Messages): Messages => this.eventHelperInsertMessage(list, message),
       );
-    if (message.thread_id)
+    }
+    if (message.thread_id) {
+      this.cacheRealtimeMessage('thread', message.thread_id, message);
+      this.recordLoadingMessage('thread', message.thread_id, message);
+    }
+    if (message.thread_id && this.currentConversationIds.thread === message.thread_id) {
       this._thread_messages.update(
         (list: Messages): Messages => this.eventHelperInsertMessage(list, message),
       );
+    }
     this.db_msg_helper.checkCurrentChat(message);
   }
 
@@ -123,18 +154,41 @@ export class DatabaseMessages implements OnDestroy {
    */
   private updateEventMessage(payload: RealtimePostgresChangesPayload<object>): void {
     const message: Message = payload.new as Message;
-    if (message.chat_id)
+    if (message.chat_id && !message.thread_id) {
+      this.cacheRealtimeMessage('chat', message.chat_id, message);
+      this.recordLoadingMessage('chat', message.chat_id, message);
+    }
+    if (
+      message.chat_id &&
+      !message.thread_id &&
+      this.currentConversationIds.chat === message.chat_id
+    ) {
       this._chat_messages.update(
         (list: Messages): Messages => this.eventHelperUpdateMessage(list, message),
       );
-    if (message.channel_id)
+    }
+    if (message.channel_id && !message.thread_id) {
+      this.cacheRealtimeMessage('channel', message.channel_id, message);
+      this.recordLoadingMessage('channel', message.channel_id, message);
+    }
+    if (
+      message.channel_id &&
+      !message.thread_id &&
+      this.currentConversationIds.channel === message.channel_id
+    ) {
       this._channel_messages.update(
         (list: Messages): Messages => this.eventHelperUpdateMessage(list, message),
       );
-    if (message.thread_id)
+    }
+    if (message.thread_id) {
+      this.cacheRealtimeMessage('thread', message.thread_id, message);
+      this.recordLoadingMessage('thread', message.thread_id, message);
+    }
+    if (message.thread_id && this.currentConversationIds.thread === message.thread_id) {
       this._thread_messages.update(
         (list: Messages): Messages => this.eventHelperUpdateMessage(list, message),
       );
+    }
   }
 
   /**
@@ -164,6 +218,7 @@ export class DatabaseMessages implements OnDestroy {
     this._thread_messages.update(
       (list: Messages): Messages => this.eventHelperInsertReaction(list, reaction),
     );
+    this.persistCurrentConversationCaches();
   }
 
   /**
@@ -191,6 +246,7 @@ export class DatabaseMessages implements OnDestroy {
     this._thread_messages.update(
       (list: Messages): Messages => this.eventHelperDeleteReaction(list, reaction),
     );
+    this.persistCurrentConversationCaches();
   }
 
   /**
@@ -228,24 +284,38 @@ export class DatabaseMessages implements OnDestroy {
   public async getMessages(msgType: MsgType, id: string): Promise<void> {
     const seq = ++this.messageRequestSeq[msgType];
     const loadingSignal = this.getLoadingSignal(msgType);
-    loadingSignal.set(true);
-    this.currentChatId = id;
+    const userId = this.db_msg_helper.getCurrentUserId();
+    const cachedMessages = userId ? this.messageCache.read(userId, msgType, id) : null;
+    const cacheKey = this.getConversationKey(msgType, id);
+    this.currentConversationIds[msgType] = id;
+    if (msgType === 'chat') this.currentChatId = id;
+    if (cachedMessages !== null) {
+      this.getMessagesSignal(msgType).set(cachedMessages);
+    }
+    loadingSignal.set(cachedMessages === null);
+    this.loadingMessageEvents.set(cacheKey, { sequence: seq, messages: [] });
     try {
       let query = this.supabase
         .from('messages')
         .select(`id, content, created_at, edited_at, sender_id, reactions(emoji, user_id), threads!threads_root_message_id_fkey(id)`)
         .eq(msgType + '_id', id);
       if (msgType === 'channel' || msgType === 'chat') query = query.is('thread_only', null);
+      const latestCachedMessage = cachedMessages?.[cachedMessages.length - 1];
+      if (latestCachedMessage) query = query.gte('created_at', latestCachedMessage.created_at);
       const { data: messages, error }: PostgrestResponse<any> = await query.order('created_at', { ascending: true });
       if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
-      if (messages && seq === this.messageRequestSeq[msgType]) {
+      if (messages !== null && seq === this.messageRequestSeq[msgType]) {
         const enrichedMessages = await this.attachReplyCounts(messages);
         if (seq !== this.messageRequestSeq[msgType]) return;
-        if (msgType === 'chat') this._chat_messages.set(enrichedMessages);
-        if (msgType === 'channel') this._channel_messages.set(enrichedMessages);
-        if (msgType === 'thread') this._thread_messages.set(enrichedMessages);
+        const realtimeMessages = this.loadingMessageEvents.get(cacheKey)?.messages ?? [];
+        const mergedMessages = mergeMessageLists(cachedMessages ?? [], enrichedMessages, realtimeMessages);
+        this.getMessagesSignal(msgType).set(mergedMessages);
+        if (userId) this.messageCache.write(userId, msgType, id, mergedMessages);
       }
     } finally {
+      if (this.loadingMessageEvents.get(cacheKey)?.sequence === seq) {
+        this.loadingMessageEvents.delete(cacheKey);
+      }
       if (seq === this.messageRequestSeq[msgType]) {
         loadingSignal.set(false);
       }
@@ -256,6 +326,43 @@ export class DatabaseMessages implements OnDestroy {
     if (msgType === 'chat') return this._chat_loading;
     if (msgType === 'channel') return this._channel_loading;
     return this._thread_loading;
+  }
+
+  public clearCachedMessagesForUser(userId: string): void {
+    this.messageCache.removeUser(userId);
+  }
+
+  private getMessagesSignal(msgType: MsgType): WritableSignal<Messages> {
+    if (msgType === 'chat') return this._chat_messages;
+    if (msgType === 'channel') return this._channel_messages;
+    return this._thread_messages;
+  }
+
+  private getConversationKey(msgType: MsgType, id: string): string {
+    return `${msgType}:${id}`;
+  }
+
+  private cacheRealtimeMessage(msgType: MsgType, id: string, message: Message): void {
+    const userId = this.db_msg_helper.getCurrentUserId();
+    if (userId) this.messageCache.mergeIfCached(userId, msgType, id, [message]);
+  }
+
+  private recordLoadingMessage(msgType: MsgType, id: string, message: Message): void {
+    const key = this.getConversationKey(msgType, id);
+    const loading = this.loadingMessageEvents.get(key);
+    if (loading) loading.messages = mergeMessageLists(loading.messages, [message]);
+  }
+
+  private persistCurrentConversationCaches(): void {
+    const userId = this.db_msg_helper.getCurrentUserId();
+    if (!userId) return;
+
+    for (const msgType of ['chat', 'channel', 'thread'] as const) {
+      const id = this.currentConversationIds[msgType];
+      if (id) {
+        this.messageCache.mergeIfCached(userId, msgType, id, this.getMessagesSignal(msgType)());
+      }
+    }
   }
 
   /**

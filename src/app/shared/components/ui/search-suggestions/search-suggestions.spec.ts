@@ -62,16 +62,46 @@ describe('SearchSuggestions keyboard selection', () => {
     expect(select).toHaveBeenCalledWith(result);
   });
 
-  it('shows shimmer skeleton rows while search results are loading', () => {
+  it('shows shimmer skeleton rows after search results have been loading for 1.5 seconds', () => {
     TestBed.configureTestingModule({
       imports: [SearchSuggestions],
     });
-    const fixture = TestBed.createComponent(SearchSuggestions);
-    fixture.componentRef.setInput('loading', true);
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(SearchSuggestions);
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[aria-label="Suche läuft"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelectorAll('.skeleton-shimmer').length).toBeGreaterThan(0);
-    expect(fixture.nativeElement.querySelector('.search_result_button')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[aria-label="Suche läuft"]')).toBeNull();
+
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[aria-label="Suche läuft"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelectorAll('.skeleton-shimmer').length).toBeGreaterThan(0);
+      expect(fixture.nativeElement.querySelector('.search_result_button')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not show shimmer rows if results loading finishes before the delay', () => {
+    TestBed.configureTestingModule({
+      imports: [SearchSuggestions],
+    });
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(SearchSuggestions);
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('loading', false);
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[aria-label="Suche läuft"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

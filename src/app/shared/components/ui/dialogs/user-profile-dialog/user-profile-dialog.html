@@ -62,8 +62,8 @@
             <div class="flex gap-[30px] w-full justify-center">
                 <button type="button" [disabled]="saving" class="btn_raw text-[var(--highligh-color)] border font-bold" (click)="cancelEdit()">Abbrechen</button>
                 <button type="submit" [disabled]="saving" [attr.aria-busy]="saving" [attr.aria-disabled]="new_name.invalid || saving" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
-                    <span [class.invisible]="saving">Speichern</span>
-                    @if (saving) {
+                    <span [class.invisible]="showSaving">Speichern</span>
+                    @if (showSaving) {
                         <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
                     }
                 </button>

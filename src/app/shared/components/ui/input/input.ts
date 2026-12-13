@@ -21,6 +21,7 @@ export class Input implements OnChanges {
   @Output() sent = new EventEmitter<string>()
   @AngularInput() cacheKey = ''
   @AngularInput() sending = false
+  @AngularInput() showSending = false
 
   emoji_Dialog = false
   emojiWrapper = viewChild<ElementRef<HTMLElement>>('emojiWrapper')

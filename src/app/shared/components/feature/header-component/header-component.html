@@ -40,7 +40,9 @@
                     <div class="status_User" [class]="currentUser()?.status"></div>
                 </div>
             } @else {
-                <div class="hidden sm:block h-[24px] w-32 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                @if (showProfilesLoading()) {
+                    <div class="hidden sm:block h-[24px] w-32 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                }
                 <app-avatar class="size-[70px]" [loading]="true" alt="avatar"></app-avatar>
             }
             <button type="button" (click)="toggle_Dialog()" class="hover_btn" aria-label="Profilmenü öffnen" [attr.aria-expanded]="dialog_open">
@@ -85,8 +87,8 @@
                 <div (click)="$event.stopPropagation()" class="flex flex-col items-center bg-color-white profil_content justify-center gap-4">
                     <button type="button" class="w-5/6" [disabled]="loadingLogout()" (click)="openProfile()"><span class="font-semibold text-2xl">Profil</span></button>
                     <button type="button" class="btn-accent-spinner relative inline-flex items-center justify-center w-5/6 rounded-2xl" [disabled]="loadingLogout()" [attr.aria-busy]="loadingLogout()" (click)="logout()">
-                        <span [class.invisible]="loadingLogout()" class="font-semibold text-2xl">Log out</span>
-                        @if (loadingLogout()) {
+                        <span [class.invisible]="showLoadingLogout()" class="font-semibold text-2xl">Log out</span>
+                        @if (showLoadingLogout()) {
                             <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
                         }
                     </button>

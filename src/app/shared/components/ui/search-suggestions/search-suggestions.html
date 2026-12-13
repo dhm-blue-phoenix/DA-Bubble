@@ -1,4 +1,4 @@
-@if (loading) {
+@if (showLoading()) {
     <ul class="selection_suggestions bg-white border border-black/15 flex flex-col scrollbar_Style overflow-x-hidden overflow-y-auto shadow-lg" [class.selection_suggestions_up]="direction === 'up'" [class.full_width]="fullWidth" [class.rounded-tr-3xl]="direction === 'down'" [class.rounded-b-3xl]="direction === 'down'" [class.rounded-br-3xl]="direction === 'up'" [class.rounded-t-3xl]="direction === 'up'" role="status" aria-label="Suche läuft">
         @for (item of [1, 2, 3]; track item) {
             <li class="w-full flex flex-col items-start gap-1 px-4 py-3">

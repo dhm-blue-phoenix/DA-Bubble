@@ -12,6 +12,7 @@ import { SearchSuggestions } from '../../ui/search-suggestions/search-suggestion
 import { SearchMessages, SearchResultView } from '../../../interfaces/messages'
 import { Avatar } from '../../ui/avatar/avatar';
 import { Spinner } from '../../ui/spinner/spinner';
+import { delayedLoading } from '../../../services/delayed-loading';
 
 @Component({
   selector: 'app-header-component',
@@ -44,6 +45,7 @@ export class HeaderComponent {
   searchResults: WritableSignal<SearchResultView[]> = signal([]);
   searchLoading: WritableSignal<boolean> = signal(false);
   loadingLogout: WritableSignal<boolean> = signal(false);
+  showLoadingLogout = delayedLoading(this.loadingLogout);
   private searchRequestId = 0;
   private searchPending = false;
   private pendingTabToResults = false;
@@ -52,6 +54,7 @@ export class HeaderComponent {
   active = inject(ActiveService);
 
   profilesLoading = computed(() => this.db.profilesLoading?.() ?? false);
+  showProfilesLoading = delayedLoading(this.profilesLoading);
   currentUser = computed(
     () => this.db.profiles().find((p) => p.id === this.db.getCurrentUserId()) ?? null,
   );

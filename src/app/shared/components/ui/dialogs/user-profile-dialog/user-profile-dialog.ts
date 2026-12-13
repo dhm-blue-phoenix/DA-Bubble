@@ -16,6 +16,7 @@ export class UserProfileDialog implements OnChanges {
 
   @Input() profile: Profile | null = null;
   @Input() saving = false;
+  @Input() showSaving = false;
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<string>();
 

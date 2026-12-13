@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { UserFeedback } from '../user-feedback/user-feedback';
 import { Database } from '../../../../services/db';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 @Component({
   selector: 'app-forgot-password',
@@ -17,6 +18,7 @@ export class ForgotPassword {
   send_email = '';
   show_feedback = signal(false);
   loading = signal(false);
+  showLoading = delayedLoading(this.loading);
 
   async sending_mail() {
     if (this.loading()) return;

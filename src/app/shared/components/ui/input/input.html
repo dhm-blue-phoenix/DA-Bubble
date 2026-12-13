@@ -10,8 +10,8 @@
                 }
                 <button type="button" #atButton class="hover_btn" (click)="trigger_at()" aria-label="Person erwähnen"><img class="size-[24px]" src="assets/svg/icons/icon_grey/alternate_email_grey.svg" alt=""></button>
             </div>
-            <button type="button" (click)="send()" [disabled]="sending" [attr.aria-busy]="sending" class="btn-accent-spinner rounded-full p-1 pointer-events-auto flex justify-center items-center size-[40px] hover:bg-[var(--hover-bg)]" aria-label="Nachricht senden">
-                @if (sending) {
+            <button type="button" (click)="send()" [disabled]="sending" [attr.aria-busy]="sending" class="message-send-button btn-accent-spinner rounded-full p-1 pointer-events-auto flex justify-center items-center size-[40px] hover:bg-[var(--hover-bg)]" aria-label="Nachricht senden">
+                @if (showSending) {
                     <app-spinner [size]="24"></app-spinner>
                 } @else {
                     <img class="size-[32px]" src="assets/svg/icons/icon_purple/Send icon.svg" alt="">

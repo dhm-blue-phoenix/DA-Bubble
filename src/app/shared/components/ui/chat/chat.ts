@@ -6,6 +6,7 @@ import { Profile } from '../../../interfaces/profile';
 import { Database } from '../../../services/db';
 import { MessageActions } from '../message-actions/message-actions';
 import { MessageReactions } from '../message-reactions/message-reactions';
+import { delayedLoading } from '../../../services/delayed-loading';
 import { ChannelIdAndName } from '../../../interfaces/db/db-channels';
 import { Avatar } from '../avatar/avatar';
 import { Spinner } from '../spinner/spinner';
@@ -34,7 +35,13 @@ interface MentionCandidate {
 })
 export class Chat {
   @Input() message!: Message
-  @Input() sender?: Profile
+  private readonly senderValue = signal<Profile | undefined>(undefined)
+  @Input() set sender(value: Profile | undefined) {
+    this.senderValue.set(value)
+  }
+  get sender(): Profile | undefined {
+    return this.senderValue()
+  }
   @Input() profiles: Profile[] = []
   @Input() channels: ChannelIdAndName[] = []
   @Input() context: 'channel' | 'chat' | 'thread' = 'channel'
@@ -51,9 +58,11 @@ export class Chat {
   editing = false
   editDraft = ''
   savingEdit = signal(false)
+  showSavingEdit = delayedLoading(this.savingEdit)
 
   actionsOpen: WritableSignal<boolean> = signal(false)
   messageEl = viewChild<ElementRef<HTMLElement>>('messageEl')
+  showSenderLoading = delayedLoading(() => !this.senderValue())
 
   toggleActions() {
     this.actionsOpen.update(open => !open)

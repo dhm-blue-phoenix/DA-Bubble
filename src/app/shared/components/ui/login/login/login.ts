@@ -4,6 +4,7 @@ import { Database } from '../../../../services/db';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../../../environment/environment';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 @Component({
   selector: 'app-login',
@@ -24,6 +25,9 @@ export class Login {
   loadingLogin = signal(false);
   loadingGuest = signal(false);
   loadingGoogle = signal(false);
+  showLoginLoading = delayedLoading(this.loadingLogin);
+  showGuestLoading = delayedLoading(this.loadingGuest);
+  showGoogleLoading = delayedLoading(this.loadingGoogle);
   isBusy = computed(() => this.loadingLogin() || this.loadingGuest() || this.loadingGoogle());
 
   public async googleLogin(): Promise<void> {

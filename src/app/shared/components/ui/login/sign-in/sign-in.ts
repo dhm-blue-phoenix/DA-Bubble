@@ -4,6 +4,7 @@ import { Database } from '../../../../services/db';
 import { FormsModule, NgForm } from '@angular/forms';
 import { SignInService } from '../../../../services/singin_service';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 
 @Component({
@@ -28,6 +29,7 @@ export class SignIn {
   public existEmail: boolean = false;
   submitted = false;
   loading = signal(false);
+  showLoading = delayedLoading(this.loading);
 
   async setSignInData(ngForm: NgForm) {
     if (this.loading()) return;

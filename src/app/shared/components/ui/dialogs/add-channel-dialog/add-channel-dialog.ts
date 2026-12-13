@@ -2,6 +2,7 @@ import { Component, inject, Output, EventEmitter, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Database } from '../../../../services/db';
 import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 @Component({
   selector: 'app-add-channel-dialog',
@@ -15,6 +16,7 @@ export class AddChannelDialog {
   channel_descritpion = ""
   channel_exist = false
   loading = signal(false)
+  showLoading = delayedLoading(this.loading)
   db = inject(Database)
 
   @Output() closed = new EventEmitter<void>()

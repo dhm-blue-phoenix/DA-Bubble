@@ -43,8 +43,8 @@
 
     <div class="flex w-full justify-end">
         <button type="button" class="relative inline-flex items-center justify-center btn_raw" (click)="singin()" [disabled]="set_avatar === '' || loading()" [attr.aria-busy]="loading()" [class]="set_avatar === '' ? 'btn_disable font-bold' : 'btn_raw bg-[var(--btn)] text-white font-bold'">
-            <span [class.invisible]="loading()">Weiter</span>
-            @if (loading()) {
+            <span [class.invisible]="showLoading()">Weiter</span>
+            @if (showLoading()) {
                 <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
             }
         </button>

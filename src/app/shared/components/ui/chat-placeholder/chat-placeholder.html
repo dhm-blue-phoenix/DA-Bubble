@@ -16,7 +16,7 @@
             <app-avatar class="size-[100px]" [avatar]="profile?.avatar" [loading]="!profile" alt="avatar"></app-avatar>
             @if (profile) {
                 <span class="text-2xl font-bold">{{ profile.name }}{{ isSelfChat ? ' (Du)' : '' }}</span>
-            } @else {
+            } @else if (showProfileLoading()) {
                 <div class="h-[24px] w-40 rounded-md skeleton-shimmer" aria-hidden="true"></div>
             }
         </div>

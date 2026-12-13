@@ -22,7 +22,7 @@
             </div>
             <a [href]="'mailto:' + profile.email" class="text-[var(--hover-text)] text-base md:text-lg break-all">{{ profile.email }}</a>
         </div>
-    } @else {
+    } @else if (showProfileLoading()) {
         <div class="h-[28px] w-44 rounded-md skeleton-shimmer" aria-hidden="true"></div>
         <div class="flex items-center gap-4 w-full" aria-hidden="true">
             <div class="size-[16px] rounded-full shrink-0 skeleton-shimmer"></div>

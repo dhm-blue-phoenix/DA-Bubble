@@ -32,8 +32,8 @@
 
         <div class="bg-white rounded-b-3xl w-full pb-4 md:pb-10 flex justify-end">
             <button type="button" (click)="addMembers()" [disabled]="selectedProfiles().length === 0 || loading()" [attr.aria-busy]="loading()" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
-                <span [class.invisible]="loading()">Hinzufügen</span>
-                @if (loading()) {
+                <span [class.invisible]="showLoading()">Hinzufügen</span>
+                @if (showLoading()) {
                     <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
                 }
             </button>

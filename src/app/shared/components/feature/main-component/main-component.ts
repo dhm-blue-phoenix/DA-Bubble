@@ -14,6 +14,7 @@ import { Dialogs } from '../../ui/dialogs/dialogs';
 import { ChatPlaceholder } from '../../ui/chat-placeholder/chat-placeholder';
 import { Avatar } from '../../ui/avatar/avatar';
 import { MessageSkeleton } from '../../ui/message-skeleton/message-skeleton';
+import { delayedLoading } from '../../../services/delayed-loading';
 
 @Component({
   selector: 'app-main-component',
@@ -47,14 +48,25 @@ export class MainComponent {
 
     channelsLoading = computed(() => this.db.channelsLoading?.() ?? false)
     profilesLoading = computed(() => this.db.profilesLoading?.() ?? false)
+    showChannelsLoading = delayedLoading(this.channelsLoading)
+    showProfilesLoading = delayedLoading(this.profilesLoading)
+    showChatHeaderLoading = delayedLoading(() => this.active_type() === 'chat' && !this.dm_partner())
     messagesLoading = signal(false)
+    showMessagesLoading = delayedLoading(this.messagesLoading)
     channelHeaderLoading = signal(false)
+    showChannelHeaderLoading = delayedLoading(this.channelHeaderLoading)
     threadLoading = signal(false)
+    showThreadLoading = delayedLoading(this.threadLoading)
     sendingMain = signal(false)
+    showSendingMain = delayedLoading(this.sendingMain)
     sendingThread = signal(false)
+    showSendingThread = delayedLoading(this.sendingThread)
     savingChannel = signal(false)
+    showSavingChannel = delayedLoading(this.savingChannel)
     leavingChannel = signal(false)
+    showLeavingChannel = delayedLoading(this.leavingChannel)
     savingProfile = signal(false)
+    showSavingProfile = delayedLoading(this.savingProfile)
     
     chatInput = viewChild(Input)
     chatHistory = viewChild<ElementRef<HTMLDivElement>>('chatHistory')

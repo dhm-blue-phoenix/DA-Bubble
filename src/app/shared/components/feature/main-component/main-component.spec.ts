@@ -32,7 +32,7 @@ describe('MainComponent loading animations', () => {
     };
   }
 
-  it('shows shimmer skeletons in the sidebar while channels and profiles are loading', () => {
+  it('shows sidebar shimmer skeletons only after channels and profiles remain loading for 1.5 seconds', () => {
     const mockDb = createMockDatabase({
       channelsLoading: signal(true),
       profilesLoading: signal(true),
@@ -41,19 +41,30 @@ describe('MainComponent loading animations', () => {
     TestBed.configureTestingModule({
       imports: [MainComponent],
       providers: [
-        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: Database, useValue: mockDb },
       ],
     });
 
-    const fixture = TestBed.createComponent(MainComponent);
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(MainComponent);
+      fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[aria-label="Channels werden geladen"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('[aria-label="Direktnachrichten werden geladen"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[aria-label="Channels werden geladen"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[aria-label="Direktnachrichten werden geladen"]')).toBeNull();
+
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[aria-label="Channels werden geladen"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[aria-label="Direktnachrichten werden geladen"]')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('shows symbolic message skeletons while chat messages are loading and reveals messages once loaded', async () => {
+  it('shows message skeletons only after loading lasts 1.5 seconds and reveals loaded messages', async () => {
     let resolveLoadMsg!: () => void;
     const loadMsgPromise = new Promise<void>((resolve) => {
       resolveLoadMsg = resolve;
@@ -68,37 +79,46 @@ describe('MainComponent loading animations', () => {
     TestBed.configureTestingModule({
       imports: [MainComponent],
       providers: [
-        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: Database, useValue: mockDb },
       ],
     });
 
-    const fixture = TestBed.createComponent(MainComponent);
-    const component = fixture.componentInstance;
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(MainComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
 
-    const openPromise = component.open_Chat('channel-1', undefined, undefined, false);
-    fixture.detectChanges();
+      const openPromise = component.open_Chat('channel-1', undefined, undefined, false);
+      fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('app-chat-placeholder')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-chat-placeholder')).toBeNull();
 
-    channelMsg.set([
-      {
-        id: 'msg-1',
-        content: 'Geladener Nachrichtentext',
-        created_at: '2026-12-13T12:00:00Z',
-        edited_at: null,
-        sender_id: 'user-1',
-        reactions: [],
-      },
-    ]);
-    resolveLoadMsg();
-    await openPromise;
-    fixture.detectChanges();
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeTruthy();
 
-    expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Geladener Nachrichtentext');
+      channelMsg.set([
+        {
+          id: 'msg-1',
+          content: 'Geladener Nachrichtentext',
+          created_at: '2026-12-13T12:00:00Z',
+          edited_at: null,
+          sender_id: 'user-1',
+          reactions: [],
+        },
+      ]);
+      resolveLoadMsg();
+      await openPromise;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Geladener Nachrichtentext');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not resend server requests when clicking the already open channel again', async () => {

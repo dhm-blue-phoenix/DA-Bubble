@@ -16,7 +16,7 @@
             <div class="flex items-center gap-6" [class.flex-row-reverse]="isOwnMessage()">
                 @if (sender) {
                     <span class="chat_name">{{ sender.name }}</span>
-                } @else {
+                } @else if (showSenderLoading()) {
                     <div class="h-[18px] w-28 rounded-md skeleton-shimmer" aria-hidden="true"></div>
                 }
                 <span class="timestamp">{{message.created_at | date:'HH:mm'}}</span>
@@ -47,8 +47,8 @@
                     <div class="flex flex-nowrap gap-2 justify-end">
                         <button (click)="cancelEdit()" [disabled]="savingEdit()" class="btn_raw edit_action_btn bg-white text-[var(--highligh-color)] border font-bold">Abbrechen</button>
                         <button (click)="saveEdit()" [disabled]="!editDraft.trim() || savingEdit()" [attr.aria-busy]="savingEdit()" class="relative inline-flex items-center justify-center btn_raw edit_action_btn bg-[var(--highligh-color)] text-white font-bold">
-                            <span [class.invisible]="savingEdit()">Editieren</span>
-                            @if (savingEdit()) {
+                            <span [class.invisible]="showSavingEdit()">Editieren</span>
+                            @if (showSavingEdit()) {
                                 <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="18"></app-spinner>
                             }
                         </button>

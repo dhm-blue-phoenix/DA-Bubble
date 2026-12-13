@@ -1,10 +1,10 @@
 @if (type === 'chat') {
-    @if (loading || !dmPartner) {
+    @if (loading) {
         <div class="flex items-center gap-2" role="status" aria-label="Chat wird geladen">
-            <app-avatar class="size-[40px]" [loading]="true" alt="avatar"></app-avatar>
+            <div class="size-[40px] rounded-full skeleton-shimmer" aria-hidden="true"></div>
             <div class="h-[24px] w-36 rounded-md skeleton-shimmer"></div>
         </div>
-    } @else {
+    } @else if (dmPartner) {
         <div class="flex items-center gap-2">
             <div class="relative size-[40px]">
                 <app-avatar class="size-[40px]" [avatar]="dmPartner.avatar" alt="avatar"></app-avatar>
@@ -15,7 +15,7 @@
     }
 } 
 @else if (type === 'channel') {
-    @if (loading || !channelInfo) {
+    @if (loading) {
         <div class="flex items-center gap-1 lg:gap-2" role="status" aria-label="Channel wird geladen">
             <span class="text-2xl font-bold text-[var(--border-aktiv)]/40">#</span>
             <div class="h-[24px] w-40 rounded-md skeleton-shimmer"></div>
@@ -32,7 +32,7 @@
             </div>
             <div class="size-[40px] rounded-full skeleton-shimmer"></div>
         </div>
-    } @else {
+    } @else if (channelInfo) {
         <div class="flex items-center gap-1 lg:gap-2">
             <h2># {{ channelInfo.name }} </h2>
             <button (click)="openChannelInfo.emit()" class="hover_btn size-[40px] rounded-full flex items-center justify-center hover:bg-[var(--hover-bg)]"><img class="size-24px" src="assets/svg/icons/icon_black/dropdown_black.svg" alt="dropdown-arrow"></button>

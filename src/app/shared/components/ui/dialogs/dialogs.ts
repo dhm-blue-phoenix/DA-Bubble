@@ -24,8 +24,11 @@ export class Dialogs implements AfterViewInit, OnChanges {
   @Input() profileUser: Profile | null = null
   @Input() ownProfile: Profile | null = null
   @Input() savingChannel = false
+  @Input() showSavingChannel = false
   @Input() leavingChannel = false
+  @Input() showLeavingChannel = false
   @Input() savingProfile = false
+  @Input() showSavingProfile = false
 
   @Output() closed = new EventEmitter<void>()
   @Output() save = new EventEmitter<{ name: string; description: string }>()

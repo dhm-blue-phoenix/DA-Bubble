@@ -5,7 +5,7 @@ import { Login } from './login';
 import { Database } from '../../../../services/db';
 
 describe('Login loading states', () => {
-  it('disables buttons, hides label text, and shows spinner while login request is pending', async () => {
+  it('disables buttons immediately and shows the spinner only after 1.5 seconds', async () => {
     let resolveLogin!: (value: boolean) => void;
     const loginPromise = new Promise<boolean>((resolve) => {
       resolveLogin = resolve;
@@ -39,22 +39,32 @@ describe('Login loading states', () => {
     expect(submitButton.disabled).toBe(false);
     expect(guestButton.disabled).toBe(false);
 
-    const pending = component.login();
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      const pending = component.login();
+      fixture.detectChanges();
 
-    expect(submitButton.disabled).toBe(true);
-    expect(guestButton.disabled).toBe(true);
-    expect(submitButton.querySelector('span')?.classList.contains('invisible')).toBe(true);
-    expect(submitButton.querySelector('app-spinner')).toBeTruthy();
+      expect(submitButton.disabled).toBe(true);
+      expect(guestButton.disabled).toBe(true);
+      expect(submitButton.querySelector('span')?.classList.contains('invisible')).toBe(false);
+      expect(submitButton.querySelector('app-spinner')).toBeNull();
 
-    resolveLogin(false);
-    await pending;
-    fixture.detectChanges();
+      vi.advanceTimersByTime(1500);
+      fixture.detectChanges();
+      expect(submitButton.querySelector('span')?.classList.contains('invisible')).toBe(true);
+      expect(submitButton.querySelector('app-spinner')).toBeTruthy();
 
-    expect(submitButton.disabled).toBe(false);
-    expect(guestButton.disabled).toBe(false);
-    expect(submitButton.querySelector('span')?.classList.contains('invisible')).toBe(false);
-    expect(submitButton.querySelector('app-spinner')).toBeNull();
-    expect(component.error_Massage()).toBe(true);
+      resolveLogin(false);
+      await pending;
+      fixture.detectChanges();
+
+      expect(submitButton.disabled).toBe(false);
+      expect(guestButton.disabled).toBe(false);
+      expect(submitButton.querySelector('span')?.classList.contains('invisible')).toBe(false);
+      expect(submitButton.querySelector('app-spinner')).toBeNull();
+      expect(component.error_Massage()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
