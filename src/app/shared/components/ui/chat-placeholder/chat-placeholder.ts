@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { Profile } from '../../../interfaces/profile';
 import { SignalChannel } from '../../../interfaces/db/db-channels';
 
@@ -13,4 +13,9 @@ export class ChatPlaceholder {
   @Input() isSelfChat = false
   @Input() type: 'channel' | 'chat' | 'search' | null = null
   @Input() channel: SignalChannel = null
+  @Output() openProfile = new EventEmitter<Profile>()
+
+  openUserProfile(): void {
+    if (this.profile) this.openProfile.emit(this.profile)
+  }
 }

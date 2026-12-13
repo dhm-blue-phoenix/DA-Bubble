@@ -26,7 +26,7 @@
         @else {
             <div>
                 <span class="text-xl font-semibold text-black/50">Diese Unterhaltung findet nur zwischen </span>
-                <span class="text-xl text-[var(--hover-text)]">@{{ profile?.name }}</span>
+                <button type="button" class="text-xl text-[var(--hover-text)] bg-transparent border-0 p-0 hover:underline" [attr.aria-label]="'Profil von ' + profile?.name + ' öffnen'" (click)="openUserProfile()">@{{ profile?.name }}</button>
                 <span class="text-xl font-semibold text-black/50"> und dir statt.</span>
             </div> 
         }

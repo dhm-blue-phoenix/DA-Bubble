@@ -16,7 +16,7 @@ import { Profile } from '../../../interfaces/profile';
 })
 export class Dialogs implements AfterViewInit, OnChanges {
 
-  @Input() mode: 'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | null = null
+  @Input() mode: 'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | 'profile' | null = null
   @Input() anchorRect: DOMRect | null = null
   @Input() channelInfo: SignalChannel = null
   @Input() channelCreator: Profile | null = null
@@ -37,12 +37,23 @@ export class Dialogs implements AfterViewInit, OnChanges {
   profileDialogPanel = viewChild<ElementRef<HTMLDialogElement>>('profileDialogPanelRef')
 
   ngAfterViewInit() {
-    this.dialogPanel()?.nativeElement.showModal()
+    if (this.mode === 'profile') {
+      this.openProfileDialog()
+    } else {
+      this.dialogPanel()?.nativeElement.showModal()
+    }
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['profileUser'] && this.profileUser)
+    if (changes['profileUser'] && this.profileUser && this.mode !== 'profile')
       queueMicrotask(() => this.profileDialogPanel()?.nativeElement.showModal())
+    if (changes['mode'] && this.mode === 'profile' && this.profileUser)
+      queueMicrotask(() => this.openProfileDialog())
+  }
+
+  private openProfileDialog(): void {
+    const dialog = this.profileDialogPanel()?.nativeElement
+    if (dialog && !dialog.open) dialog.showModal()
   }
 
   onBackdropClick(event: MouseEvent, dialog: HTMLDialogElement) {

@@ -76,12 +76,12 @@
                 <div #chatHistory class="chat_history w-full flex-1 scrollbar_Style overflow-y-auto">
                     @if (messages_with_sender().length > 0) {
                         @for (item of messages_with_sender(); track item.message.id) {
-                            <app-chat class="bg-black" [id]="'msg-' + item.message.id" [message]="item.message" [sender]="item.sender" [context]="active_type() === 'channel' ? 'channel' : 'chat'" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel" [searchResultHighlight]="searchResultHighlightId() === item.message.id" (openThread)="openThread($event)"></app-chat>
+                            <app-chat class="bg-black" [id]="'msg-' + item.message.id" [message]="item.message" [sender]="item.sender" [profiles]="all_user()" [channels]="all_channels()" [context]="active_type() === 'channel' ? 'channel' : 'chat'" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel" [searchResultHighlight]="searchResultHighlightId() === item.message.id" (openThread)="openThread($event)" (openProfile)="openMentionProfile($event)" (openChannel)="open_Chat($event.id)"></app-chat>
                         } 
                     }
                     @else if (messages_with_sender().length == 0 && active_type() != null){
                         <div class="w-full flex items-end h-full">
-                            <app-chat-placeholder [profile]="dm_partner()" [isSelfChat]="is_self_chat()" [type]="active_type()" [channel]="channel_info()"></app-chat-placeholder>
+                            <app-chat-placeholder [profile]="dm_partner()" [isSelfChat]="is_self_chat()" [type]="active_type()" [channel]="channel_info()" (openProfile)="openMentionProfile($event)"></app-chat-placeholder>
                         </div>
                     }
                 </div>
@@ -120,7 +120,7 @@
             <div class="chat_container w-full p-[16px] flex flex-col ">
 
             <div class="chat_history w-full flex-1 scrollbar_Style overflow-y-auto">
-                <app-thread [rootMessage]="thread_root()" [rootSender]="thread_root_sender()" [rootDateLabel]="thread_root_date_label()" [messages]="thread_messages_with_sender()" [searchResultHighlightId]="searchResultHighlightId()"></app-thread>
+                <app-thread [rootMessage]="thread_root()" [rootSender]="thread_root_sender()" [profiles]="all_user()" [channels]="all_channels()" [rootDateLabel]="thread_root_date_label()" [messages]="thread_messages_with_sender()" [searchResultHighlightId]="searchResultHighlightId()" (openProfile)="openMentionProfile($event)" (openChannel)="open_Chat($event.id)"></app-thread>
             </div>
                 <app-input [cacheKey]="threadDraftCacheKey" (sent)="send_Thread_Content($event)"></app-input>
             </div>
@@ -131,5 +131,5 @@
 
 
 @if (dialog_mode()) {
-    <app-dialogs [mode]="dialog_mode()" [anchorRect]="dialogAnchor()" [channelInfo]="channel_info()" [channelCreator]="channel_creator()" [memberProfiles]="channel_member_profiles()" [profileUser]="profile_user()" [ownProfile]="currentUser()" (closed)="dialog_mode.set(null); dialogAnchor.set(null)" (save)="editChannel($event)" (leave)="leaveChannel()" (addMember)="dialog_mode.set('addMember')" (openProfile)="profile_user.set($event)" (closedProfile)="profile_user.set(null)" (message)="openProfileChat($event)" (saveProfileName)="saveProfileName($event)"></app-dialogs>
+    <app-dialogs [mode]="dialog_mode()" [anchorRect]="dialogAnchor()" [channelInfo]="channel_info()" [channelCreator]="channel_creator()" [memberProfiles]="channel_member_profiles()" [profileUser]="profile_user()" [ownProfile]="currentUser()" (closed)="dialog_mode.set(null); dialogAnchor.set(null); profile_user.set(null)" (save)="editChannel($event)" (leave)="leaveChannel()" (addMember)="dialog_mode.set('addMember')" (openProfile)="profile_user.set($event)" (closedProfile)="dialog_mode.set(null); profile_user.set(null)" (message)="openProfileChat($event)" (saveProfileName)="saveProfileName($event)"></app-dialogs>
 }

@@ -28,7 +28,7 @@ export class MainComponent {
     mobileShowMenu: WritableSignal<boolean> = signal(true)
     active_type: WritableSignal<'channel' | 'chat' | 'search' | null> = signal(null)
     dm_partner: WritableSignal<Profile | null> = signal<Profile | null>(null)
-    dialog_mode: WritableSignal<'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | null> = signal(null)
+    dialog_mode: WritableSignal<'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | 'profile' | null> = signal(null)
     dialogAnchor: WritableSignal<DOMRect | null> = signal(null)
     profile_user: WritableSignal<Profile | null> = signal(null)
     thread_root_id: WritableSignal<string | null> = signal(null)
@@ -303,6 +303,11 @@ openProfileChat(id: string) {
     this.profile_user.set(null)
     this.dialog_mode.set(null)
     this.open_Dm(id)
+}
+
+openMentionProfile(profile: Profile) {
+    this.profile_user.set(profile)
+    this.dialog_mode.set('profile')
 }
 
 openUserProfileDialog() {

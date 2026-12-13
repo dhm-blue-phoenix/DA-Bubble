@@ -9,7 +9,9 @@
 <div #messageEl tabindex="0" class="chat_message gap-2 flex flex-col group relative py-6 cursor-pointer hover:bg-[var(--hover-bg)] pointer-coarse:data-[open=true]:bg-[var(--hover-bg)] my-2" [class.search_result_highlight]="searchResultHighlight" [attr.aria-label]="'Nachricht von ' + (sender?.name || 'Unbekannt') + ': ' + message.content" [attr.data-open]="actionsOpen() ? 'true' : null" (click)="toggleActions()" (keydown)="onMessageKeydown($event)">
     <div class="flex gap-2" [class.flex-row-reverse]="isOwnMessage()">
         <app-message-actions [isOwnMessage]="isOwnMessage()" [isThread]="isThread()" [canOpenThread]="context !== 'thread'" (react)="react($event)" (openThread)="openThread.emit(message.id)" (edit)="startEdit()"> </app-message-actions>
-        <img class="size-[70px]" [src]="'assets/svg/avatar/avatar_small/' + (sender?.avatar || '1') + '.svg'" alt="avatar">
+        <button type="button" class="shrink-0 bg-transparent border-0 p-0" [attr.aria-label]="'Profil von ' + (sender?.name || 'Unbekannt') + ' öffnen'" (click)="openSenderProfile($event)">
+            <img class="size-[70px]" [src]="'assets/svg/avatar/avatar_small/' + (sender?.avatar || '1') + '.svg'" alt="avatar">
+        </button>
         <div class="flex flex-col gap-2 min-w-0" [class.flex-1]="editing">
             <div class="flex items-center gap-6" [class.flex-row-reverse]="isOwnMessage()">
                 <span class="chat_name">{{sender?.name}}</span>
@@ -17,7 +19,15 @@
             </div>
             @if (!editing) {
                 <div class="break-words" [class]="isOwnMessage() ? 'message_user' : 'message_member'">
-                    <span>{{message.content}}</span>
+                    @for (segment of messageSegments(); track $index) {
+                        @if (segment.profile) {
+                            <button type="button" class="mention_link" [attr.aria-label]="'Profil von ' + segment.profile.name + ' öffnen'" (click)="openMentionProfile($event, segment.profile)">{{ segment.text }}</button>
+                        } @else if (segment.channel) {
+                            <button type="button" class="mention_link" [attr.aria-label]="'Channel #' + segment.channel.name + ' öffnen'" (click)="openMentionChannel($event, segment.channel)">{{ segment.text }}</button>
+                        } @else {
+                            <span>{{ segment.text }}</span>
+                        }
+                    }
                 @if(message.edited_at !== null && !isThread()){
                     <div class="py-1 text-center">
                         <span class="test-s italic text-black/40">-- bearbeitet --</span>

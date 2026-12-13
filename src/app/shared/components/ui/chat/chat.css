@@ -56,6 +56,20 @@ color: rgba(104, 104, 104, 1);
     font-style: bold;
 }
 
+.mention_link{
+    color: var(--link);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.message_user .mention_link{
+    color: white;
+}
+
 .feedback{
     color: rgba(83, 90, 241, 1);
     font-size: 18px;
