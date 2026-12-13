@@ -6,10 +6,10 @@
         </div>
     } @else if (dmPartner) {
         <div class="flex items-center gap-2">
-            <div class="relative size-[40px]">
-                <app-avatar class="size-[40px]" [avatar]="dmPartner.avatar" alt="avatar"></app-avatar>
+            <button type="button" class="relative size-[40px] rounded-full p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-aktiv)]" (click)="openDmProfile()" [attr.aria-label]="'Profil von ' + dmPartner.name + ' öffnen'">
+                <app-avatar class="size-[40px]" [avatar]="dmPartner.avatar" alt=""></app-avatar>
                 <div class="status_User mobile_chat_status lg:hidden" [class]="dmPartner.status"></div>
-            </div>
+            </button>
             <h2>{{ dmPartner.name }}{{ isSelfChat ? ' (Du)' : '' }}</h2>
         </div>
     }

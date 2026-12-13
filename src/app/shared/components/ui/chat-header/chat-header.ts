@@ -21,6 +21,7 @@ export class ChatHeader {
   @Input() loading = false
 
   @Output() openChannelInfo = new EventEmitter<void>()
+  @Output() openProfile = new EventEmitter<Profile>()
   @Output() openAddMember = new EventEmitter<HTMLElement>()
   @Output() openMembers = new EventEmitter<HTMLElement>()
   @Output() openSelection = new EventEmitter<{ type: 'chat' | 'channel'; id: string }>()
@@ -28,6 +29,10 @@ export class ChatHeader {
   mention: MentionController = inject(MentionService).createController(true)
 
   searchFocused: WritableSignal<boolean> = signal(false)
+
+  openDmProfile(): void {
+    if (this.dmPartner) this.openProfile.emit(this.dmPartner)
+  }
 
   onSearchFieldClick(input: HTMLInputElement) {
     this.mention.onInput(input)
