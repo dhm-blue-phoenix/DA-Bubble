@@ -32,18 +32,30 @@ export class Database {
 
   /** A read-only signal containing all user profiles. */
   public readonly profiles: Signal<Profiles> = this.db_profiles._profiles.asReadonly();
+  /** A read-only signal indicating whether user profiles are loading. */
+  public readonly profilesLoading: Signal<boolean> = this.db_profiles._profilesLoading.asReadonly();
   /** A read-only signal containing the current user's login status (true/false). */
   public readonly isLogin: Signal<boolean> = this.db_auth._isUserLogin.asReadonly();
   /** A read-only signal containing the direct messages in the current view. */
   public readonly chatMsg: Signal<Messages> = this.db_messages._chat_messages.asReadonly();
+  /** A read-only signal indicating whether direct chat messages are loading. */
+  public readonly chatMessagesLoading: Signal<boolean> = this.db_messages._chat_loading.asReadonly();
   /** A read-only signal containing the messages in the current channel. */
   public readonly channelMsg: Signal<Messages> = this.db_messages._channel_messages.asReadonly();
+  /** A read-only signal indicating whether channel messages are loading. */
+  public readonly channelMessagesLoading: Signal<boolean> = this.db_messages._channel_loading.asReadonly();
   /** A read-only signal containing the messages in the current thread. */
   public readonly threadMsg: Signal<Messages> = this.db_messages._thread_messages.asReadonly();
+  /** A read-only signal indicating whether thread messages are loading. */
+  public readonly threadMessagesLoading: Signal<boolean> = this.db_messages._thread_loading.asReadonly();
   /** A read-only signal containing the IDs and names of channels the user belongs to. */
   public readonly channels: Signal<SignalChannels> = this.db_channels._channels.asReadonly();
+  /** A read-only signal indicating whether the channels list is loading. */
+  public readonly channelsLoading: Signal<boolean> = this.db_channels._channelsLoading.asReadonly();
   /** A read-only signal containing details for the currently open channel. */
   public readonly channel: Signal<SignalChannel> = this.db_channels._channel.asReadonly();
+  /** A read-only signal indicating whether the active channel details are loading. */
+  public readonly channelLoading: Signal<boolean> = this.db_channels._channelLoading.asReadonly();
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
@@ -196,6 +208,16 @@ export class Database {
   /** Clears the cached messages for the current chat. */
   public clearChatMessages(): void {
     this.db_messages._chat_messages.set([]);
+  }
+
+  /** Clears the cached messages for the current channel. */
+  public clearChannelMessages(): void {
+    this.db_messages._channel_messages.set([]);
+  }
+
+  /** Clears the cached details for the current channel. */
+  public clearChannelContent(): void {
+    this.db_channels._channel.set(null);
   }
 
   /**

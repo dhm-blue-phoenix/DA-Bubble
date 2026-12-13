@@ -1,10 +1,11 @@
-import { Component, inject, Output, EventEmitter } from '@angular/core';
-import { FormsModule, NgModel } from '@angular/forms';
+import { Component, inject, Output, EventEmitter, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Database } from '../../../../services/db';
+import { Spinner } from '../../spinner/spinner';
 
 @Component({
   selector: 'app-add-channel-dialog',
-  imports: [FormsModule],
+  imports: [FormsModule, Spinner],
   templateUrl: './add-channel-dialog.html',
   styleUrl: './add-channel-dialog.css',
 })
@@ -13,14 +14,17 @@ export class AddChannelDialog {
   channel_name = ""
   channel_descritpion = ""
   channel_exist = false
+  loading = signal(false)
   db = inject(Database)
 
   @Output() closed = new EventEmitter<void>()
 
   async add_new_Channel (){
-    const success = await this.db.newChannel(this.db.getCurrentUserId(), this.channel_name, this.channel_descritpion)
+    if (this.loading()) return
+    this.loading.set(true)
     try{
-      this.db.getChannels(this.db.getCurrentUserId())
+      const success = await this.db.newChannel(this.db.getCurrentUserId(), this.channel_name, this.channel_descritpion)
+      await this.db.getChannels(this.db.getCurrentUserId())
       if (success) 
         this.closed.emit()
       else
@@ -28,6 +32,8 @@ export class AddChannelDialog {
     }
     catch{
       console.warn("Channel not create")
-    }      
+    } finally {
+      this.loading.set(false)
+    }
   }
 }

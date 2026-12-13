@@ -5,10 +5,11 @@ import type { EmojiClickEvent } from 'emoji-picker-element/shared';
 import { MentionService, MentionController } from '../../../services/mention';
 import { SelectionSuggestions } from '../selection-suggestions/selection-suggestions';
 import { DraftCache } from '../../../services/draft-cache';
+import { Spinner } from '../spinner/spinner';
 
 @Component({
   selector: 'app-input',
-  imports: [FormsModule, SelectionSuggestions],
+  imports: [FormsModule, SelectionSuggestions, Spinner],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './input.html',
   styleUrl: './input.css',
@@ -19,6 +20,7 @@ import { DraftCache } from '../../../services/draft-cache';
 export class Input implements OnChanges {
   @Output() sent = new EventEmitter<string>()
   @AngularInput() cacheKey = ''
+  @AngularInput() sending = false
 
   emoji_Dialog = false
   emojiWrapper = viewChild<ElementRef<HTMLElement>>('emojiWrapper')
@@ -52,7 +54,7 @@ export class Input implements OnChanges {
   }
 
   send() {
-    if (!this.mention.text.trim()) return
+    if (this.sending || !this.mention.text.trim()) return
     this.sent.emit(this.mention.text)
     this.draftCache.clear(this.activeCacheKey)
     this.mention.text = ''

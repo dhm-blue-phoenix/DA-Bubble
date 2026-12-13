@@ -32,9 +32,13 @@ export class DatabaseChannels {
 
   /** Signal containing all channels (IDs and names) for the current user. */
   public readonly _channels: WritableSignal<SignalChannels> = signal<SignalChannels>([]);
+  /** Signal indicating whether the user's channels list is currently loading. */
+  public readonly _channelsLoading: WritableSignal<boolean> = signal<boolean>(false);
 
   /** Signal containing details for the currently open channel. */
   public readonly _channel: WritableSignal<SignalChannel> = signal<SignalChannel>(null);
+  /** Signal indicating whether the active channel details are currently loading. */
+  public readonly _channelLoading: WritableSignal<boolean> = signal<boolean>(false);
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
@@ -163,17 +167,22 @@ export class DatabaseChannels {
    * @returns {Promise<void>}
    */
   public async getChannelIds(userId: string): Promise<void> {
-    const { data, error }: PostgrestSingleResponse<ChannelId[] | []> = await this.supabase
-      .from('channel_members')
-      .select('channel_id, channels(name)')
-      .eq('user_id', userId);
-    if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
-    if (data && data.length > 0) {
-      const channels: ChannelIdAndName[] = data.map((channel: ChannelId): ChannelIdAndName => {
-        const channelName: { name: string } = channel['channels'] as { name: string };
-        return { id: channel['channel_id'], name: channelName['name'] };
-      });
-      this._channels.set(channels);
+    this._channelsLoading.set(true);
+    try {
+      const { data, error }: PostgrestSingleResponse<ChannelId[] | []> = await this.supabase
+        .from('channel_members')
+        .select('channel_id, channels(name)')
+        .eq('user_id', userId);
+      if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
+      if (data && data.length > 0) {
+        const channels: ChannelIdAndName[] = data.map((channel: ChannelId): ChannelIdAndName => {
+          const channelName: { name: string } = channel['channels'] as { name: string };
+          return { id: channel['channel_id'], name: channelName['name'] };
+        });
+        this._channels.set(channels);
+      }
+    } finally {
+      this._channelsLoading.set(false);
     }
   }
 
@@ -183,13 +192,18 @@ export class DatabaseChannels {
    * @returns {Promise<void>}
    */
   public async getChannelData(channelId: string): Promise<void> {
-    const { data, error }: PostgrestSingleResponse<any> = await this.supabase
-      .from('channels')
-      .select('id, name, description, created_by, created_at, channel_members(user_id)')
-      .eq('id', channelId);
-    if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
-    if (data && data.length > 0) {
-      this._channel.set(data[0]);
+    this._channelLoading.set(true);
+    try {
+      const { data, error }: PostgrestSingleResponse<any> = await this.supabase
+        .from('channels')
+        .select('id, name, description, created_by, created_at, channel_members(user_id)')
+        .eq('id', channelId);
+      if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
+      if (data && data.length > 0) {
+        this._channel.set(data[0]);
+      }
+    } finally {
+      this._channelLoading.set(false);
     }
   }
 

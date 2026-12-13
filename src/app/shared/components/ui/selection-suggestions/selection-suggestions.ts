@@ -1,10 +1,11 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { Profile } from '../../../interfaces/profile';
 import { ChannelIdAndName } from '../../../interfaces/db/db-channels';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'app-selection-suggestions',
-  imports: [],
+  imports: [Avatar],
   templateUrl: './selection-suggestions.html',
   styleUrl: './selection-suggestions.css',
 })

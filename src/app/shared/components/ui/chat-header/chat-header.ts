@@ -4,10 +4,11 @@ import { Profile } from '../../../interfaces/profile';
 import { SignalChannel, ChannelIdAndName } from '../../../interfaces/db/db-channels';
 import { MentionService, MentionController } from '../../../services/mention';
 import { SelectionSuggestions } from '../selection-suggestions/selection-suggestions';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'app-chat-header',
-  imports: [FormsModule, SelectionSuggestions],
+  imports: [FormsModule, SelectionSuggestions, Avatar],
   templateUrl: './chat-header.html',
   styleUrl: './chat-header.css',
 })
@@ -17,6 +18,7 @@ export class ChatHeader {
   @Input() isSelfChat: boolean = false
   @Input() channelInfo: SignalChannel = null
   @Input() memberProfiles: Profile[] = []
+  @Input() loading = false
 
   @Output() openChannelInfo = new EventEmitter<void>()
   @Output() openAddMember = new EventEmitter<HTMLElement>()

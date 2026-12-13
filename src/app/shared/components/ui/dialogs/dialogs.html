@@ -9,7 +9,7 @@
 
         @if (mode === 'editChannel') {
             <div class="dialog_content bg-white rounded-t-3xl w-full h-full lg:max-w-[720px]">
-                <app-edit-channel-dialog [channelInfo]="channelInfo" [channelCreator]="channelCreator" (closed)="dialogPanelRef.close()" (save)="save.emit($event)" (leave)="leave.emit()"></app-edit-channel-dialog>
+                <app-edit-channel-dialog [channelInfo]="channelInfo" [channelCreator]="channelCreator" [saving]="savingChannel" [leaving]="leavingChannel" (closed)="dialogPanelRef.close()" (save)="save.emit($event)" (leave)="leave.emit()"></app-edit-channel-dialog>
             </div>
         }
         @else if (mode === 'addChannel') {
@@ -28,7 +28,7 @@
             </div>
         }
         @else if (mode === 'userProfile') {
-            <app-user-profile-dialog [profile]="ownProfile" (closed)="dialogPanelRef.close()" (save)="saveProfileName.emit($event)"></app-user-profile-dialog>
+            <app-user-profile-dialog [profile]="ownProfile" [saving]="savingProfile" (closed)="dialogPanelRef.close()" (save)="saveProfileName.emit($event)"></app-user-profile-dialog>
         }
 
     </dialog>

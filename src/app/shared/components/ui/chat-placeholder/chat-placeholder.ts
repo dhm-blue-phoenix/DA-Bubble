@@ -1,10 +1,11 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { Profile } from '../../../interfaces/profile';
 import { SignalChannel } from '../../../interfaces/db/db-channels';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'app-chat-placeholder',
-  imports: [],
+  imports: [Avatar],
   templateUrl: './chat-placeholder.html',
   styleUrl: './chat-placeholder.css',
 })

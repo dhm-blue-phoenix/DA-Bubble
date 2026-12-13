@@ -10,11 +10,15 @@
     <div class="flex gap-2" [class.flex-row-reverse]="isOwnMessage()">
         <app-message-actions [isOwnMessage]="isOwnMessage()" [isThread]="isThread()" [canOpenThread]="context !== 'thread'" (react)="react($event)" (openThread)="openThread.emit(message.id)" (edit)="startEdit()"> </app-message-actions>
         <button type="button" class="shrink-0 bg-transparent border-0 p-0" [attr.aria-label]="'Profil von ' + (sender?.name || 'Unbekannt') + ' öffnen'" (click)="openSenderProfile($event)">
-            <img class="size-[70px]" [src]="'assets/svg/avatar/avatar_small/' + (sender?.avatar || '1') + '.svg'" alt="avatar">
+            <app-avatar class="size-[70px]" [avatar]="sender?.avatar" [loading]="!sender" alt="avatar"></app-avatar>
         </button>
         <div class="flex flex-col gap-2 min-w-0" [class.flex-1]="editing">
             <div class="flex items-center gap-6" [class.flex-row-reverse]="isOwnMessage()">
-                <span class="chat_name">{{sender?.name}}</span>
+                @if (sender) {
+                    <span class="chat_name">{{ sender.name }}</span>
+                } @else {
+                    <div class="h-[18px] w-28 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                }
                 <span class="timestamp">{{message.created_at | date:'HH:mm'}}</span>
             </div>
             @if (!editing) {
@@ -38,11 +42,16 @@
                 <div class="flex flex-col gap-2">
                     <div class="edit_input w-full">
                         <label class="sr-only" [for]="'edit-message-' + message.id">Nachricht bearbeiten</label>
-                        <input [id]="'edit-message-' + message.id" [(ngModel)]="editDraft" [name]="'editDraft-' + message.id" type="text" class="outline-none bg-transparent w-full min-w-0 px-4 py-3">
+                        <input [id]="'edit-message-' + message.id" [(ngModel)]="editDraft" [disabled]="savingEdit()" [name]="'editDraft-' + message.id" type="text" class="outline-none bg-transparent w-full min-w-0 px-4 py-3">
                     </div>
                     <div class="flex flex-nowrap gap-2 justify-end">
-                        <button (click)="cancelEdit()" class="btn_raw edit_action_btn bg-white text-[var(--highligh-color)] border font-bold">Abbrechen</button>
-                        <button (click)="saveEdit()" [disabled]="!editDraft.trim()" class="btn_raw edit_action_btn bg-[var(--highligh-color)] text-white font-bold">Editieren</button>
+                        <button (click)="cancelEdit()" [disabled]="savingEdit()" class="btn_raw edit_action_btn bg-white text-[var(--highligh-color)] border font-bold">Abbrechen</button>
+                        <button (click)="saveEdit()" [disabled]="!editDraft.trim() || savingEdit()" [attr.aria-busy]="savingEdit()" class="relative inline-flex items-center justify-center btn_raw edit_action_btn bg-[var(--highligh-color)] text-white font-bold">
+                            <span [class.invisible]="savingEdit()">Editieren</span>
+                            @if (savingEdit()) {
+                                <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="18"></app-spinner>
+                            }
+                        </button>
                     </div>
                 </div>
             }

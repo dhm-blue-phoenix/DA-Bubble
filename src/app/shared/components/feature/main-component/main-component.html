@@ -20,8 +20,19 @@
                 <button (click)="dialog_mode.set('addChannel')" class="hover_btn"><img class="size-24px" src="assets/svg/icons/icon_black/add_black.svg" alt="workspace"></button>
             </div>
             <div [style.display]="channelOpen ? 'flex' : 'none'" class="w-full channel_list flex flex-col gap-2 p-2 scrollbar_Style overflow-y-auto">
-                @for (ch of all_channels(); track ch.id;) {
-                    <app-channels (click)="open_Chat(ch.id)" [ch]="ch" [isActive]="active_type() === 'channel' && channel_id === ch.id"></app-channels>
+                @if (channelsLoading() && all_channels().length === 0) {
+                    <div class="flex flex-col gap-2" role="status" aria-label="Channels werden geladen">
+                        @for (item of [1, 2, 3, 4]; track item) {
+                            <div class="flex items-center gap-1 px-[24px] py-[8px] rounded-[20px]">
+                                <span class="text-[18px] leading-none text-[var(--border-aktiv)]/40">#</span>
+                                <div class="h-[18px] rounded-md skeleton-shimmer" [style.width.%]="55 + (item % 3) * 12"></div>
+                            </div>
+                        }
+                    </div>
+                } @else {
+                    @for (ch of all_channels(); track ch.id;) {
+                        <app-channels (click)="open_Chat(ch.id)" [ch]="ch" [isActive]="active_type() === 'channel' && channel_id === ch.id"></app-channels>
+                    }
                 }
                 <div>
                     <button (click)="dialog_mode.set('addChannel')" class="flex gap-2 px-3 py-2 items-center hover_btn">
@@ -43,8 +54,19 @@
                 </button>
             </div>
                 <div [style.display]="dmOpen ? 'flex' : 'none'" class=" w-full flex items-start px-6 gap-4 flex-col scrollbar_Style overflow-y-auto flex-1 ">
-                    @for (user of all_user(); track user.id) {
-                    <app-workspace (click)="open_Dm(user.id)" class="w-full" [user]="user" [isActive]="active_type() === 'chat' && dm_partner()?.id === user.id"></app-workspace>
+                    @if (profilesLoading() && all_user().length === 0) {
+                        <div class="flex flex-col gap-4 w-full" role="status" aria-label="Direktnachrichten werden geladen">
+                            @for (item of [1, 2, 3, 4, 5]; track item) {
+                                <div class="flex items-center gap-2 py-[4px] px-[24px] w-[90%] rounded-[30px]">
+                                    <div class="size-[48px] rounded-full shrink-0 skeleton-shimmer" aria-hidden="true"></div>
+                                    <div class="h-[18px] rounded-md skeleton-shimmer" [style.width.%]="50 + (item % 3) * 14"></div>
+                                </div>
+                            }
+                        </div>
+                    } @else {
+                        @for (user of all_user(); track user.id) {
+                            <app-workspace (click)="open_Dm(user.id)" class="w-full" [user]="user" [isActive]="active_type() === 'chat' && dm_partner()?.id === user.id"></app-workspace>
+                        }
                     }
                 </div>
         </section>
@@ -62,19 +84,25 @@
                 <h2>Devspace</h2>
                 @if (currentUser()) {
                     <button type="button" (click)="openUserProfileDialog()" class="ml-auto flex items-center gap-2 rounded-full hover:bg-[var(--hover-bg)]" [attr.aria-label]="'Profil von ' + currentUser()?.name + ' öffnen'">
-                        <div class="relative size-[40px]">
-                            <img class="size-[40px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (currentUser()?.avatar || '1') + '.svg'" alt="">
-                        </div>
+                        <app-avatar class="size-[40px]" [avatar]="currentUser()?.avatar" alt=""></app-avatar>
                         <span class="text-sm font-semibold hidden sm:inline">{{ currentUser()?.name }}</span>
                     </button>
+                } @else if (profilesLoading()) {
+                    <div class="ml-auto flex items-center gap-2" aria-hidden="true">
+                        <app-avatar class="size-[40px]" [loading]="true" alt=""></app-avatar>
+                        <div class="hidden sm:block h-[14px] w-20 rounded-md skeleton-shimmer"></div>
+                    </div>
                 }
             </div>
             <div class="chat_header flex justify-between xl:px-[42px] px-[16px] py-[8px] lg:py-[24px] border-b-2 border-black/10 shadow-sm">
-                <app-chat-header class ="contents" [type]="active_type()" [dmPartner]="dm_partner()" [isSelfChat]="is_self_chat()" [channelInfo]="channel_info()" [memberProfiles]="channel_member_profiles()" (openChannelInfo)="dialog_mode.set('editChannel')" (openAddMember)="openDialogNear($event, 'members')" (openMembers)="openDialogNear($event, 'members')" (openSelection)="onOpenSelection($event)"></app-chat-header>
+                <app-chat-header class ="contents" [type]="active_type()" [dmPartner]="dm_partner()" [isSelfChat]="is_self_chat()" [channelInfo]="channel_info()" [memberProfiles]="channel_member_profiles()" [loading]="active_type() === 'channel' ? channelHeaderLoading() : (active_type() === 'chat' && !dm_partner())" (openChannelInfo)="dialog_mode.set('editChannel')" (openAddMember)="openDialogNear($event, 'members')" (openMembers)="openDialogNear($event, 'members')" (openSelection)="onOpenSelection($event)"></app-chat-header>
             </div>
             <div class="chat_container w-full p-[16px] flex flex-col ">
                 <div #chatHistory class="chat_history w-full flex-1 scrollbar_Style overflow-y-auto">
-                    @if (messages_with_sender().length > 0) {
+                    @if (messagesLoading()) {
+                        <app-message-skeleton [count]="4"></app-message-skeleton>
+                    }
+                    @else if (messages_with_sender().length > 0) {
                         @for (item of messages_with_sender(); track item.message.id) {
                             <app-chat class="bg-black" [id]="'msg-' + item.message.id" [message]="item.message" [sender]="item.sender" [profiles]="all_user()" [channels]="all_channels()" [context]="active_type() === 'channel' ? 'channel' : 'chat'" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel" [searchResultHighlight]="searchResultHighlightId() === item.message.id" (openThread)="openThread($event)" (openProfile)="openMentionProfile($event)" (openChannel)="open_Chat($event.id)"></app-chat>
                         } 
@@ -86,7 +114,7 @@
                     }
                 </div>
                 @if (active_type() != 'search') {
-                    <app-input [cacheKey]="mainDraftCacheKey" (sent)="send_Content($event)"></app-input>
+                    <app-input [cacheKey]="mainDraftCacheKey" [sending]="sendingMain()" (sent)="send_Content($event)"></app-input>
                 }
             </div>
         </section>
@@ -99,20 +127,31 @@
                     <h2>Devspace</h2>
                     @if (currentUser()) {
                         <button type="button" (click)="openUserProfileDialog()" class="ml-auto flex items-center gap-2 rounded-full hover:bg-[var(--hover-bg)]" [attr.aria-label]="'Profil von ' + currentUser()?.name + ' öffnen'">
-                            <div class="relative size-[40px]">
-                                <img class="size-[40px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (currentUser()?.avatar || '1') + '.svg'" alt="">
-                            </div>
+                            <app-avatar class="size-[40px]" [avatar]="currentUser()?.avatar" alt=""></app-avatar>
                             <span class="text-sm font-semibold hidden sm:inline">{{ currentUser()?.name }}</span>
                         </button>
+                    } @else if (profilesLoading()) {
+                        <div class="ml-auto flex items-center gap-2" aria-hidden="true">
+                            <app-avatar class="size-[40px]" [loading]="true" alt=""></app-avatar>
+                            <div class="hidden sm:block h-[14px] w-20 rounded-md skeleton-shimmer"></div>
+                        </div>
                     }
                 </div>
                 <div class="chat_header flex justify-between xl:px-[42px] px-[16px] py-[8px] lg:py-[24px] border-b-2 border-black/10 shadow-sm">
                     <div class="flex items-center gap-2">
                         <h2>Thread</h2>
                         @if (active_type() === 'channel') {
-                            <span class="text-xl text-[var(--highligh-color)]">#{{ thread_channel_name }}</span>
+                            @if (thread_channel_name || channel_info()?.name) {
+                                <span class="text-xl text-[var(--highligh-color)]">#{{ thread_channel_name || channel_info()?.name }}</span>
+                            } @else if (channelHeaderLoading()) {
+                                <div class="h-[20px] w-24 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                            }
                         } @else if (active_type() === 'chat') {
-                            <span class="text-xl text-[var(--highligh-color)]">{{ dm_partner()?.name }}</span>
+                            @if (dm_partner()) {
+                                <span class="text-xl text-[var(--highligh-color)]">{{ dm_partner()?.name }}</span>
+                            } @else {
+                                <div class="h-[20px] w-24 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                            }
                         }
                     </div>
                     <button type="button" (click)="toggleMenu('thread')" class="size-[40px]" aria-label="Thread schließen"><img src="assets/svg/icons/icon_black/close.svg" alt=""></button>
@@ -120,9 +159,9 @@
             <div class="chat_container w-full p-[16px] flex flex-col ">
 
             <div class="chat_history w-full flex-1 scrollbar_Style overflow-y-auto">
-                <app-thread [rootMessage]="thread_root()" [rootSender]="thread_root_sender()" [profiles]="all_user()" [channels]="all_channels()" [rootDateLabel]="thread_root_date_label()" [messages]="thread_messages_with_sender()" [searchResultHighlightId]="searchResultHighlightId()" (openProfile)="openMentionProfile($event)" (openChannel)="open_Chat($event.id)"></app-thread>
+                <app-thread [rootMessage]="thread_root()" [rootSender]="thread_root_sender()" [profiles]="all_user()" [channels]="all_channels()" [rootDateLabel]="thread_root_date_label()" [messages]="thread_messages_with_sender()" [loading]="threadLoading()" [rootLoading]="messagesLoading()" [searchResultHighlightId]="searchResultHighlightId()" (openProfile)="openMentionProfile($event)" (openChannel)="open_Chat($event.id)"></app-thread>
             </div>
-                <app-input [cacheKey]="threadDraftCacheKey" (sent)="send_Thread_Content($event)"></app-input>
+                <app-input [cacheKey]="threadDraftCacheKey" [sending]="sendingThread()" (sent)="send_Thread_Content($event)"></app-input>
             </div>
         </section>
     }
@@ -131,5 +170,5 @@
 
 
 @if (dialog_mode()) {
-    <app-dialogs [mode]="dialog_mode()" [anchorRect]="dialogAnchor()" [channelInfo]="channel_info()" [channelCreator]="channel_creator()" [memberProfiles]="channel_member_profiles()" [profileUser]="profile_user()" [ownProfile]="currentUser()" (closed)="dialog_mode.set(null); dialogAnchor.set(null); profile_user.set(null)" (save)="editChannel($event)" (leave)="leaveChannel()" (addMember)="dialog_mode.set('addMember')" (openProfile)="profile_user.set($event)" (closedProfile)="dialog_mode.set(null); profile_user.set(null)" (message)="openProfileChat($event)" (saveProfileName)="saveProfileName($event)"></app-dialogs>
+    <app-dialogs [mode]="dialog_mode()" [anchorRect]="dialogAnchor()" [channelInfo]="channel_info()" [channelCreator]="channel_creator()" [memberProfiles]="channel_member_profiles()" [profileUser]="profile_user()" [ownProfile]="currentUser()" [savingChannel]="savingChannel()" [leavingChannel]="leavingChannel()" [savingProfile]="savingProfile()" (closed)="dialog_mode.set(null); dialogAnchor.set(null); profile_user.set(null)" (save)="editChannel($event)" (leave)="leaveChannel()" (addMember)="dialog_mode.set('addMember')" (openProfile)="profile_user.set($event)" (closedProfile)="dialog_mode.set(null); profile_user.set(null)" (message)="openProfileChat($event)" (saveProfileName)="saveProfileName($event)"></app-dialogs>
 }

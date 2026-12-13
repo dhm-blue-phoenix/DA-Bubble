@@ -10,10 +10,10 @@
     </div>
 
   <div class="w-full flex justify-center relative">
-    <img class="size-[200px]" [src]="'assets/svg/avatar/avatar_small/' + (profile?.avatar || '1') + '.svg'" alt="avatar">
-    <div class="w-[100%] h-[100%] flex justify-center items-center absolute">
+    <app-avatar class="size-[200px]" [avatar]="profile?.avatar" [loading]="!profile" alt="avatar"></app-avatar>
+    <div class="w-[100%] h-[100%] flex justify-center items-center absolute z-10 pointer-events-none">
       <div class="w-[200px] h-full flex justify-end items-end">
-        <button id="edit-avatar" type="button" (click)="openAvatarDialog()">
+        <button id="edit-avatar" type="button" class="pointer-events-auto" (click)="openAvatarDialog()">
           <img class="size-[50px] mr-[10px] mb-[10px]" [src]="'assets/svg/icons/icon_black/edit_black.svg'" alt="edit user avatar">
         </button>
       </div>
@@ -51,7 +51,7 @@
                     <span class="text-xl font-bold">Vollständiger Name</span>
                 </div>
                 <div class="edit_name flex px-4 w-full">
-                    <input name="new_Username" pattern="[a-zA-ZäöüÄÖÜß]+( [a-zA-ZäöüÄÖÜß]+)?" minlength="2" maxlength="40" #new_name="ngModel" required [(ngModel)]="nameDraft" class="w-full" type="text" placeholder="{{ profile?.name }}">
+                    <input name="new_Username" pattern="[a-zA-ZäöüÄÖÜß]+( [a-zA-ZäöüÄÖÜß]+)?" minlength="2" maxlength="40" #new_name="ngModel" required [(ngModel)]="nameDraft" [disabled]="saving" class="w-full" type="text" placeholder="{{ profile?.name }}">
                 </div>
                 <div class="errorContainer px-4">
                     @if (submitted && new_name.invalid) {
@@ -60,8 +60,13 @@
             </div>
             </div>
             <div class="flex gap-[30px] w-full justify-center">
-                <button type="button" class="btn_raw text-[var(--highligh-color)] border font-bold" (click)="cancelEdit()">Abbrechen</button>
-                <button type="submit" [attr.aria-disabled]="new_name.invalid" class="btn_raw bg-[var(--highligh-color)] text-white font-bold">Speichern</button>
+                <button type="button" [disabled]="saving" class="btn_raw text-[var(--highligh-color)] border font-bold" (click)="cancelEdit()">Abbrechen</button>
+                <button type="submit" [disabled]="saving" [attr.aria-busy]="saving" [attr.aria-disabled]="new_name.invalid || saving" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
+                    <span [class.invisible]="saving">Speichern</span>
+                    @if (saving) {
+                        <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+                    }
+                </button>
             </div>
         </form>
     }

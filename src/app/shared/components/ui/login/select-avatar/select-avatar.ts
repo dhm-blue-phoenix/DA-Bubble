@@ -5,6 +5,8 @@ import { Database } from '../../../../services/db';
 import { UserFeedback } from '../user-feedback/user-feedback';
 import { isPlatformBrowser, Location } from '@angular/common';
 import { Profile } from '../../../../interfaces/profile';
+import { Spinner } from '../../spinner/spinner';
+import { Avatar } from '../../avatar/avatar';
 
 interface RouterState {
   readonly event: RouterStateEvent;
@@ -15,7 +17,7 @@ type RouterStateEvent = 'change_avatar' | 'set_avatar';
 
 @Component({
   selector: 'app-select-avatar',
-  imports: [RouterLink, UserFeedback],
+  imports: [RouterLink, UserFeedback, Spinner, Avatar],
   templateUrl: './select-avatar.html',
   styleUrl: './select-avatar.css',
 })
@@ -26,6 +28,7 @@ export class SelectAvatar {
   router: Router = inject(Router);
   private readonly location = inject(Location);
   show_feedback: WritableSignal<boolean> = signal(false);
+  loading: WritableSignal<boolean> = signal(false);
   avatars: number[] = [1, 2, 3, 4, 5, 6];
   set_avatar: string = '';
   public googleProfileName: string | null = null;
@@ -67,16 +70,25 @@ export class SelectAvatar {
   }
 
   async singin(): Promise<void> {
-    if (this.routerState?.event) {
-      this.db.editProfileAvatar(this.set_avatar);
-      this.routerState?.event === 'change_avatar'
-        ? this.backToWorkspace()
-        : this.router.navigate(['/workspace']);
-      return;
+    if (this.loading() || this.set_avatar === '') return;
+    this.loading.set(true);
+    try {
+      if (this.routerState?.event) {
+        await this.db.editProfileAvatar(this.set_avatar);
+        this.routerState?.event === 'change_avatar'
+          ? this.backToWorkspace()
+          : this.router.navigate(['/workspace']);
+        return;
+      }
+      const { email, password, name, avatar } = this.signin.data();
+      const result: false | void = await this.db.register(email, password, name, avatar);
+      if (result === false) {
+        this.router.navigate(['/sign-in']);
+        return;
+      }
+      this.show_feedback.set(true);
+    } finally {
+      this.loading.set(false);
     }
-    const { email, password, name, avatar } = this.signin.data();
-    const result: false | void = await this.db.register(email, password, name, avatar);
-    if (result === false) this.router.navigate(['/sign-in']);
-    this.show_feedback.set(true);
   }
 }

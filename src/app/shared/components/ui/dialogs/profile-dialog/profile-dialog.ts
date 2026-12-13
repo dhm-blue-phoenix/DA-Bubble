@@ -1,9 +1,10 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { Profile } from '../../../../interfaces/profile';
+import { Avatar } from '../../avatar/avatar';
 
 @Component({
   selector: 'app-profile-dialog',
-  imports: [],
+  imports: [Avatar],
   templateUrl: './profile-dialog.html',
   styleUrl: './profile-dialog.css',
 })

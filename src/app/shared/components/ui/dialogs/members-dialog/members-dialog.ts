@@ -1,10 +1,11 @@
 import { Component, inject, Input, Output, EventEmitter } from '@angular/core';
 import { Database } from '../../../../services/db';
 import { Profile } from '../../../../interfaces/profile';
+import { Avatar } from '../../avatar/avatar';
 
 @Component({
   selector: 'app-members-dialog',
-  imports: [],
+  imports: [Avatar],
   templateUrl: './members-dialog.html',
   styleUrl: './members-dialog.css',
 })

@@ -1,7 +1,13 @@
-@if (rootMessage) {
+@if (rootLoading && !rootMessage) {
+    <app-message-skeleton [count]="1"></app-message-skeleton>
+} @else if (rootMessage) {
     <app-chat [id]="'thread-msg-' + rootMessage.id" [message]="rootMessage" [sender]="rootSender" [profiles]="profiles" [channels]="channels" context="thread" [showSeparator]="true" [dateLabel]="rootDateLabel" [searchResultHighlight]="searchResultHighlightId === rootMessage.id" (openProfile)="openProfile.emit($event)" (openChannel)="openChannel.emit($event)"></app-chat>
 }
 
-@for (item of messages; track item.message.id) {
-    <app-chat [id]="'thread-msg-' + item.message.id" [message]="item.message" [sender]="item.sender" [profiles]="profiles" [channels]="channels" context="thread" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel" [searchResultHighlight]="searchResultHighlightId === item.message.id" (openProfile)="openProfile.emit($event)" (openChannel)="openChannel.emit($event)"></app-chat>
+@if (loading) {
+    <app-message-skeleton [count]="3"></app-message-skeleton>
+} @else {
+    @for (item of messages; track item.message.id) {
+        <app-chat [id]="'thread-msg-' + item.message.id" [message]="item.message" [sender]="item.sender" [profiles]="profiles" [channels]="channels" context="thread" [showSeparator]="item.showSeparator" [dateLabel]="item.dateLabel" [searchResultHighlight]="searchResultHighlightId === item.message.id" (openProfile)="openProfile.emit($event)" (openChannel)="openChannel.emit($event)"></app-chat>
+    }
 }

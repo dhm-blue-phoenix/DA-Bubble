@@ -1,10 +1,11 @@
 import { Component, Input, inject } from '@angular/core';
 import { Profile } from '../../../interfaces/profile';
 import { Database } from '../../../services/db';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'app-workspace',
-  imports: [],
+  imports: [Avatar],
   templateUrl: './workspace.html',
   styleUrl: './workspace.css',
 })

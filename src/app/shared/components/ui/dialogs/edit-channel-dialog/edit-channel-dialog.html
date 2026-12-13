@@ -12,11 +12,16 @@
         @if (editingName) {
             <div class="flex justify-between items-center">
                 <span class="font-bold text-lg">Channel-Name</span>
-                <button (click)="toggleEditName()" [disabled]="name.invalid" class="text-[var(--hover-text)] font-semibold hover:font-bold disabled:opacity-50 disabled:hover:font-semibold">Speichern</button>
+                <button (click)="toggleEditName()" [disabled]="name.invalid || saving || leaving" [attr.aria-busy]="saving && activeSaveTarget === 'name'" class="btn-link-spinner relative inline-flex items-center justify-center text-[var(--hover-text)] font-semibold hover:font-bold disabled:opacity-50 disabled:hover:font-semibold">
+                    <span [class.invisible]="saving && activeSaveTarget === 'name'">Speichern</span>
+                    @if (saving && activeSaveTarget === 'name') {
+                        <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="18"></app-spinner>
+                    }
+                </button>
             </div>
             <div class="border border-black/15 rounded-2xl px-4 py-3 flex items-center gap-2">
                 <span class="text-lg">#</span>
-                <input [(ngModel)]="nameDraft" (keydown.enter)="name.valid && toggleEditName()" name="channelName" #name="ngModel" required pattern="\S(.*\S)?" type="text" placeholder="Channel-Name" class="text-lg outline-none w-full">
+                <input [(ngModel)]="nameDraft" [disabled]="saving || leaving" (keydown.enter)="name.valid && toggleEditName()" name="channelName" #name="ngModel" required pattern="\S(.*\S)?" type="text" placeholder="Channel-Name" class="text-lg outline-none w-full">
             </div>
             <div class="errorContainer px-4">
                 @if (!name.valid && name.touched) {
@@ -26,11 +31,15 @@
         } @else {
             <div class="flex justify-between items-center">
                 <span class="font-bold text-lg">Channel-Name</span>
-                <button (click)="toggleEditName()" class="text-[var(--hover-text)] font-semibold hover:font-bold">Bearbeiten</button>
+                <button (click)="toggleEditName()" [disabled]="saving || leaving" class="btn-link-spinner text-[var(--hover-text)] font-semibold hover:font-bold disabled:opacity-50">Bearbeiten</button>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-lg">#</span>
-                <span class="text-lg">{{ channelInfo?.name }}</span>
+                @if (channelInfo) {
+                    <span class="text-lg">{{ channelInfo.name }}</span>
+                } @else {
+                    <div class="h-[18px] w-40 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                }
             </div>
         }
     </div>
@@ -38,15 +47,27 @@
     <div class="flex flex-col gap-4" [class.border]="!editingDescription" [class.border-black/15]="!editingDescription" [class.rounded-2xl]="!editingDescription" [class.p-6]="!editingDescription">
         <div class="flex justify-between items-center">
             <span class="font-bold text-lg">Beschreibung</span>
-            <button (click)="toggleEditDescription()" class="text-[var(--hover-text)] font-semibold hover:font-bold">{{ editingDescription ? 'Speichern' : 'Bearbeiten' }}</button>
+            <button (click)="toggleEditDescription()" [disabled]="saving || leaving" [attr.aria-busy]="saving && activeSaveTarget === 'description'" class="btn-link-spinner relative inline-flex items-center justify-center text-[var(--hover-text)] font-semibold hover:font-bold disabled:opacity-50">
+                <span [class.invisible]="saving && activeSaveTarget === 'description'">{{ editingDescription ? 'Speichern' : 'Bearbeiten' }}</span>
+                @if (saving && activeSaveTarget === 'description') {
+                    <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="18"></app-spinner>
+                }
+            </button>
         </div>
         @if (editingDescription) {
             <div class="border border-black/15 rounded-2xl text_area scrollbar_Style px-4 py-3">
-                <textarea [(ngModel)]="descriptionDraft" (keydown.enter)="$event.preventDefault(); toggleEditDescription()" name="channelDescription" placeholder="Dein Text hier" class=" text-black/70 outline-none w-full resize-none" rows="3"></textarea>
+                <textarea [(ngModel)]="descriptionDraft" [disabled]="saving || leaving" (keydown.enter)="$event.preventDefault(); toggleEditDescription()" name="channelDescription" placeholder="Dein Text hier" class=" text-black/70 outline-none w-full resize-none" rows="3"></textarea>
             </div>
         } @else {
             <div class="text_area scrollbar_Style">
-                <span class="text-black/70 outline-none w-full resize-none">{{ channelInfo?.description }}</span>
+                @if (channelInfo) {
+                    <span class="text-black/70 outline-none w-full resize-none">{{ channelInfo.description }}</span>
+                } @else {
+                    <div class="flex flex-col gap-2" aria-hidden="true">
+                        <div class="h-[16px] w-3/4 rounded-md skeleton-shimmer"></div>
+                        <div class="h-[16px] w-1/2 rounded-md skeleton-shimmer"></div>
+                    </div>
+                }
             </div>
         }
         <div class="w-full flex justify-center">
@@ -55,12 +76,21 @@
     
         <div class="w-full flex flex-col gap-3">
             <span class="font-bold text-xl">Erstellt von</span>
-            <span class="text-[var(--hover-text)] text-2xl font-bold">{{ channelCreator?.name }}</span>
+            @if (channelCreator) {
+                <span class="text-[var(--hover-text)] text-2xl font-bold">{{ channelCreator.name }}</span>
+            } @else {
+                <div class="h-[24px] w-40 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+            }
         </div>
     </div>
 
     <div class="bg-white w-full flex justify-end">
-        <button (click)="leave.emit()" class="btn_raw bg-[var(--highligh-color)] text-white font-bold">Channel verlassen</button>
+        <button (click)="leave.emit()" [disabled]="saving || leaving" [attr.aria-busy]="leaving" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
+            <span [class.invisible]="leaving">Channel verlassen</span>
+            @if (leaving) {
+                <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+            }
+        </button>
     </div>
 </div>
 

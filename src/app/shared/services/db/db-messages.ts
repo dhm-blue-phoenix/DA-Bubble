@@ -26,6 +26,18 @@ export class DatabaseMessages implements OnDestroy {
   public readonly _channel_messages: WritableSignal<Messages> = signal<Messages>([]);
   /** Signal for thread messages. */
   public readonly _thread_messages: WritableSignal<Messages> = signal<Messages>([]);
+  /** Signal indicating whether direct chat messages are loading. */
+  public readonly _chat_loading: WritableSignal<boolean> = signal<boolean>(false);
+  /** Signal indicating whether channel messages are loading. */
+  public readonly _channel_loading: WritableSignal<boolean> = signal<boolean>(false);
+  /** Signal indicating whether thread messages are loading. */
+  public readonly _thread_loading: WritableSignal<boolean> = signal<boolean>(false);
+
+  private readonly messageRequestSeq: Record<MsgType, number> = {
+    chat: 0,
+    channel: 0,
+    thread: 0,
+  };
 
   public currentChatId: string = '';
 
@@ -214,20 +226,36 @@ export class DatabaseMessages implements OnDestroy {
    * @returns {Promise<void>}
    */
   public async getMessages(msgType: MsgType, id: string): Promise<void> {
+    const seq = ++this.messageRequestSeq[msgType];
+    const loadingSignal = this.getLoadingSignal(msgType);
+    loadingSignal.set(true);
     this.currentChatId = id;
-    let query = this.supabase
-      .from('messages')
-      .select(`id, content, created_at, edited_at, sender_id, reactions(emoji, user_id), threads!threads_root_message_id_fkey(id)`)
-      .eq(msgType + '_id', id);
-    if (msgType === 'channel' || msgType === 'chat') query = query.is('thread_only', null);
-    const { data: messages, error }: PostgrestResponse<any> = await query.order('created_at', { ascending: true });
-    if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
-    if (messages) {
-      const enrichedMessages = await this.attachReplyCounts(messages);
-      if (msgType === 'chat') this._chat_messages.set(enrichedMessages);
-      if (msgType === 'channel') this._channel_messages.set(enrichedMessages);
-      if (msgType === 'thread') this._thread_messages.set(enrichedMessages);
+    try {
+      let query = this.supabase
+        .from('messages')
+        .select(`id, content, created_at, edited_at, sender_id, reactions(emoji, user_id), threads!threads_root_message_id_fkey(id)`)
+        .eq(msgType + '_id', id);
+      if (msgType === 'channel' || msgType === 'chat') query = query.is('thread_only', null);
+      const { data: messages, error }: PostgrestResponse<any> = await query.order('created_at', { ascending: true });
+      if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
+      if (messages && seq === this.messageRequestSeq[msgType]) {
+        const enrichedMessages = await this.attachReplyCounts(messages);
+        if (seq !== this.messageRequestSeq[msgType]) return;
+        if (msgType === 'chat') this._chat_messages.set(enrichedMessages);
+        if (msgType === 'channel') this._channel_messages.set(enrichedMessages);
+        if (msgType === 'thread') this._thread_messages.set(enrichedMessages);
+      }
+    } finally {
+      if (seq === this.messageRequestSeq[msgType]) {
+        loadingSignal.set(false);
+      }
     }
+  }
+
+  private getLoadingSignal(msgType: MsgType): WritableSignal<boolean> {
+    if (msgType === 'chat') return this._chat_loading;
+    if (msgType === 'channel') return this._channel_loading;
+    return this._thread_loading;
   }
 
   /**

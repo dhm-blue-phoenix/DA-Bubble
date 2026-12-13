@@ -7,6 +7,8 @@ import { Database } from '../../../services/db';
 import { MessageActions } from '../message-actions/message-actions';
 import { MessageReactions } from '../message-reactions/message-reactions';
 import { ChannelIdAndName } from '../../../interfaces/db/db-channels';
+import { Avatar } from '../avatar/avatar';
+import { Spinner } from '../spinner/spinner';
 
 interface MessageSegment {
   text: string;
@@ -23,7 +25,7 @@ interface MentionCandidate {
 
 @Component({
   selector: 'app-chat',
-  imports: [DatePipe, FormsModule, MessageActions, MessageReactions],
+  imports: [DatePipe, FormsModule, MessageActions, MessageReactions, Avatar, Spinner],
   templateUrl: './chat.html',
   styleUrl: './chat.css',
   host: {
@@ -48,6 +50,7 @@ export class Chat {
 
   editing = false
   editDraft = ''
+  savingEdit = signal(false)
 
   actionsOpen: WritableSignal<boolean> = signal(false)
   messageEl = viewChild<ElementRef<HTMLElement>>('messageEl')
@@ -88,10 +91,15 @@ export class Chat {
   }
 
   async saveEdit() {
-    if (this.editDraft.trim() === "")
+    if (this.savingEdit() || this.editDraft.trim() === '')
       return
-    await this.db.editMsg(this.message.id, this.editDraft)
-    this.editing = false
+    this.savingEdit.set(true)
+    try {
+      await this.db.editMsg(this.message.id, this.editDraft)
+      this.editing = false
+    } finally {
+      this.savingEdit.set(false)
+    }
   }
 
   async react(emoji: number) {

@@ -61,4 +61,17 @@ describe('SearchSuggestions keyboard selection', () => {
 
     expect(select).toHaveBeenCalledWith(result);
   });
+
+  it('shows shimmer skeleton rows while search results are loading', () => {
+    TestBed.configureTestingModule({
+      imports: [SearchSuggestions],
+    });
+    const fixture = TestBed.createComponent(SearchSuggestions);
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[aria-label="Suche läuft"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelectorAll('.skeleton-shimmer').length).toBeGreaterThan(0);
+    expect(fixture.nativeElement.querySelector('.search_result_button')).toBeNull();
+  });
 });

@@ -4,7 +4,7 @@
             <li>
                 <button type="button" (click)="selectProfile.emit(profile)" (keydown)="onProfileKeydown($event, profile)" [class]="'w-full flex items-center gap-3 px-4 py-3 hover:bg-[var(--hover-bg)] text-left '">
                     <div class="relative size-[48px]">
-                        <img class="size-[48px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (profile.avatar || '1') + '.svg'" alt="avatar">
+                        <app-avatar class="size-[48px]" [avatar]="profile.avatar" alt="avatar"></app-avatar>
                         <div class="status" [class]="profile.status"></div>
                     </div>
                     <span class="text-xl font-semibold">{{ profile.name }}</span>

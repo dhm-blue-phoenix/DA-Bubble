@@ -23,20 +23,26 @@
                     (navigateChannel)="navigateChannel($event)">
                 </app-selection-suggestions>
             }
-            @else if (searchResults().length > 0) {
+            @else if (searchLoading() || searchResults().length > 0) {
                 <app-search-suggestions
                     [results]="searchResults()"
+                    [loading]="searchLoading()"
                     (select)="onSelectSearchResult($event)">
                 </app-search-suggestions>
             }
         </div>
 
         <div class="flex gap-2 items-center px-4">
-            <h2 class="hidden sm:flex">{{ currentUser()?.name }}</h2>
-            <div class="flex relative">
-                <img class="size-[70px]" [src]='"assets/svg/avatar/avatar_small/" + (currentUser()?.avatar || "assets/svg/avatar/avatar_small/1") + ".svg"' alt="avatar">
-                <div class="status_User" [class]="currentUser()?.status"></div>
-            </div>
+            @if (currentUser()) {
+                <h2 class="hidden sm:flex">{{ currentUser()?.name }}</h2>
+                <div class="flex relative">
+                    <app-avatar class="size-[70px]" [avatar]="currentUser()?.avatar" alt="avatar"></app-avatar>
+                    <div class="status_User" [class]="currentUser()?.status"></div>
+                </div>
+            } @else {
+                <div class="hidden sm:block h-[24px] w-32 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+                <app-avatar class="size-[70px]" [loading]="true" alt="avatar"></app-avatar>
+            }
             <button type="button" (click)="toggle_Dialog()" class="hover_btn" aria-label="Profilmenü öffnen" [attr.aria-expanded]="dialog_open">
                 <img class="size-[30px]" src="assets/svg/icons/icon_black/dropdown_black.svg" alt="">
             </button>
@@ -62,9 +68,10 @@
                     (navigateChannel)="navigateChannel($event)">
                 </app-selection-suggestions>
             }
-            @else if (searchResults().length > 0) {
+            @else if (searchLoading() || searchResults().length > 0) {
                 <app-search-suggestions
                     [results]="searchResults()"
+                    [loading]="searchLoading()"
                     [fullWidth]="true"
                     (select)="onSelectSearchResult($event)">
                 </app-search-suggestions>
@@ -76,8 +83,13 @@
         <div class="profil_overlay" (click)="toggle_Dialog()">
             <div class=" w-full relative h-full">
                 <div (click)="$event.stopPropagation()" class="flex flex-col items-center bg-color-white profil_content justify-center gap-4">
-                    <button type="button" class="w-5/6" (click)="openProfile()"><span class="font-semibold text-2xl">Profil</span></button>
-                    <button type="button" class="w-5/6" (click)="logout()"><span class="font-semibold text-2xl">Log out</span></button>
+                    <button type="button" class="w-5/6" [disabled]="loadingLogout()" (click)="openProfile()"><span class="font-semibold text-2xl">Profil</span></button>
+                    <button type="button" class="btn-accent-spinner relative inline-flex items-center justify-center w-5/6 rounded-2xl" [disabled]="loadingLogout()" [attr.aria-busy]="loadingLogout()" (click)="logout()">
+                        <span [class.invisible]="loadingLogout()" class="font-semibold text-2xl">Log out</span>
+                        @if (loadingLogout()) {
+                            <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+                        }
+                    </button>
                 </div>
             </div>
         </div>

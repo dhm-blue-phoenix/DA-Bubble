@@ -1,4 +1,19 @@
-@if (results.length > 0) {
+@if (loading) {
+    <ul class="selection_suggestions bg-white border border-black/15 flex flex-col scrollbar_Style overflow-x-hidden overflow-y-auto shadow-lg" [class.selection_suggestions_up]="direction === 'up'" [class.full_width]="fullWidth" [class.rounded-tr-3xl]="direction === 'down'" [class.rounded-b-3xl]="direction === 'down'" [class.rounded-br-3xl]="direction === 'up'" [class.rounded-t-3xl]="direction === 'up'" role="status" aria-label="Suche läuft">
+        @for (item of [1, 2, 3]; track item) {
+            <li class="w-full flex flex-col items-start gap-1 px-4 py-3">
+                <div class="flex items-center justify-between gap-2 w-full">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="h-[18px] w-28 rounded-md skeleton-shimmer"></div>
+                        <div class="h-[14px] w-20 rounded-md skeleton-shimmer"></div>
+                    </div>
+                    <div class="h-[14px] w-16 rounded-md skeleton-shimmer"></div>
+                </div>
+                <div class="h-[16px] w-3/4 rounded-md skeleton-shimmer"></div>
+            </li>
+        }
+    </ul>
+} @else if (results.length > 0) {
     <ul class="selection_suggestions bg-white border border-black/15 flex flex-col scrollbar_Style overflow-x-hidden overflow-y-auto shadow-lg" [class.selection_suggestions_up]="direction === 'up'" [class.full_width]="fullWidth" [class.rounded-tr-3xl]="direction === 'down'" [class.rounded-b-3xl]="direction === 'down'" [class.rounded-br-3xl]="direction === 'up'" [class.rounded-t-3xl]="direction === 'up'">
         @for (result of results; track result.id) {
             <li>

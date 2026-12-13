@@ -10,10 +10,12 @@ import { MentionService, MentionController } from '../../../services/mention';
 import { SelectionSuggestions } from '../../ui/selection-suggestions/selection-suggestions';
 import { SearchSuggestions } from '../../ui/search-suggestions/search-suggestions';
 import { SearchMessages, SearchResultView } from '../../../interfaces/messages'
+import { Avatar } from '../../ui/avatar/avatar';
+import { Spinner } from '../../ui/spinner/spinner';
 
 @Component({
   selector: 'app-header-component',
-  imports: [FormsModule, SelectionSuggestions, SearchSuggestions],
+  imports: [FormsModule, SelectionSuggestions, SearchSuggestions, Avatar, Spinner],
   templateUrl: './header-component.html',
   styleUrl: './header-component.css',
   host: {
@@ -40,6 +42,8 @@ export class HeaderComponent {
   @Output() openUserProfile = new EventEmitter<void>();
 
   searchResults: WritableSignal<SearchResultView[]> = signal([]);
+  searchLoading: WritableSignal<boolean> = signal(false);
+  loadingLogout: WritableSignal<boolean> = signal(false);
   private searchRequestId = 0;
   private searchPending = false;
   private pendingTabToResults = false;
@@ -47,6 +51,7 @@ export class HeaderComponent {
   db = inject(Database);
   active = inject(ActiveService);
 
+  profilesLoading = computed(() => this.db.profilesLoading?.() ?? false);
   currentUser = computed(
     () => this.db.profiles().find((p) => p.id === this.db.getCurrentUserId()) ?? null,
   );
@@ -60,9 +65,16 @@ export class HeaderComponent {
     this.dialog_open = false;
   }
 
-  logout() {
-    this.db.logout();
-    this.router.navigate(['/']);
+  async logout(): Promise<void> {
+    if (this.loadingLogout()) return;
+    this.loadingLogout.set(true);
+    try {
+      await this.db.logout();
+      this.dialog_open = false;
+      this.router.navigate(['/']);
+    } finally {
+      this.loadingLogout.set(false);
+    }
   }
 
   @Input() type: 'channel' | 'chat' | 'search' | null = null;
@@ -97,16 +109,26 @@ export class HeaderComponent {
     const searchText = input.value
     if (this.mention.trigger() === null && searchText.trim().length > 0) {
       this.searchPending = true;
-      const result = await this.db.searchMsg(searchText);
-      if (requestId !== this.searchRequestId) return;
-      this.searchPending = false;
-      this.searchResults.set(result ? this.search_content(result) : []);
-      if (this.pendingTabToResults) {
-        this.pendingTabToResults = false;
-        afterNextRender(() => this.focusSearchResult(input), { injector: this.injector });
+      this.searchLoading.set(true);
+      try {
+        const result = await this.db.searchMsg(searchText);
+        if (requestId !== this.searchRequestId) return;
+        this.searchPending = false;
+        this.searchLoading.set(false);
+        this.searchResults.set(result ? this.search_content(result) : []);
+        if (this.pendingTabToResults) {
+          this.pendingTabToResults = false;
+          afterNextRender(() => this.focusSearchResult(input), { injector: this.injector });
+        }
+      } catch {
+        if (requestId === this.searchRequestId) {
+          this.searchPending = false;
+          this.searchLoading.set(false);
+        }
       }
     } else {
       this.searchPending = false;
+      this.searchLoading.set(false);
       this.pendingTabToResults = false;
       this.searchResults.set([]);
     }
@@ -267,6 +289,7 @@ export class HeaderComponent {
   private clearSearchDropdown(clearComposeTarget = true) {
     this.searchRequestId++;
     this.searchPending = false;
+    this.searchLoading.set(false);
     this.pendingTabToResults = false;
     this.mention.trigger.set(null);
     this.searchResults.set([]);

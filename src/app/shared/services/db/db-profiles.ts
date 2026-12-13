@@ -26,6 +26,8 @@ export class DatabaseProfiles implements OnDestroy {
 
   /** Signal containing the list of user profiles. */
   public readonly _profiles: WritableSignal<Profiles> = signal<Profiles>([]);
+  /** Signal indicating whether the user profiles list is currently loading. */
+  public readonly _profilesLoading: WritableSignal<boolean> = signal<boolean>(false);
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
@@ -93,12 +95,17 @@ export class DatabaseProfiles implements OnDestroy {
    * @returns {Promise<void>}
    */
   public async getProfiles(): Promise<void> {
-    const { data: profiles, error }: SupabaseResponseProfiles = await this.supabase
-      .from('profiles')
-      .select('id, name, email, avatar, status, created_at')
-      .order('name');
-    if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
-    if (profiles) this._profiles.set(profiles);
+    this._profilesLoading.set(true);
+    try {
+      const { data: profiles, error }: SupabaseResponseProfiles = await this.supabase
+        .from('profiles')
+        .select('id, name, email, avatar, status, created_at')
+        .order('name');
+      if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
+      if (profiles) this._profiles.set(profiles);
+    } finally {
+      this._profilesLoading.set(false);
+    }
   }
 
   /**
