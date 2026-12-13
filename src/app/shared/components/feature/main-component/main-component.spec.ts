@@ -100,4 +100,64 @@ describe('MainComponent loading animations', () => {
     expect(fixture.nativeElement.querySelector('app-message-skeleton')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Geladener Nachrichtentext');
   });
+
+  it('does not resend server requests when clicking the already open channel again', async () => {
+    const mockDb = createMockDatabase();
+
+    TestBed.configureTestingModule({
+      imports: [MainComponent],
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: Database, useValue: mockDb },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(MainComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    await component.open_Chat('channel-1', undefined, undefined, false);
+    await component.open_Chat('channel-1', undefined, undefined, false);
+
+    expect(mockDb.loadMsg).toHaveBeenCalledTimes(1);
+    expect(mockDb.getChannelContent).toHaveBeenCalledTimes(1);
+
+    await component.open_Chat('channel-2', undefined, undefined, false);
+    await component.open_Chat('channel-1', undefined, undefined, false);
+
+    expect(mockDb.loadMsg).toHaveBeenCalledTimes(3);
+    expect(mockDb.getChannelContent).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not resend server requests when opening the same direct chat multiple times', async () => {
+    let resolveChatId!: (id: string) => void;
+    const chatIdPromise = new Promise<string>((resolve) => {
+      resolveChatId = resolve;
+    });
+    const mockDb = createMockDatabase({
+      getChatId: vi.fn().mockReturnValue(chatIdPromise),
+    });
+
+    TestBed.configureTestingModule({
+      imports: [MainComponent],
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: Database, useValue: mockDb },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(MainComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const firstOpen = component.open_Dm('user-2', false);
+    const secondOpen = component.open_Dm('user-2', false);
+
+    resolveChatId('chat-2');
+    await Promise.all([firstOpen, secondOpen]);
+    await component.open_Dm('user-2', false);
+
+    expect(mockDb.getChatId).toHaveBeenCalledTimes(1);
+    expect(mockDb.loadMsg).toHaveBeenCalledTimes(1);
+  });
 });
