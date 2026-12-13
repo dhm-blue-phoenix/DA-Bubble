@@ -55,4 +55,43 @@ describe('SelectionSuggestions keyboard selection', () => {
 
     expect(selectChannel).toHaveBeenCalledWith(channel);
   });
+
+  it('navigates to a profile suggestion with Space', () => {
+    const fixture = TestBed.createComponent(SelectionSuggestions);
+    fixture.componentRef.setInput('type', 'member');
+    fixture.componentRef.setInput('profiles', [profile]);
+    const navigateProfile = vi.fn();
+    fixture.componentInstance.navigateProfile.subscribe(navigateProfile);
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Space',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    }));
+
+    expect(navigateProfile).toHaveBeenCalledWith(profile);
+  });
+
+  it('navigates to a channel suggestion with Space', () => {
+    const fixture = TestBed.createComponent(SelectionSuggestions);
+    const channel = { id: 'channel-1', name: 'entwicklung' };
+    fixture.componentRef.setInput('type', 'channel');
+    fixture.componentRef.setInput('channels', [channel]);
+    const navigateChannel = vi.fn();
+    fixture.componentInstance.navigateChannel.subscribe(navigateChannel);
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Space',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    }));
+
+    expect(navigateChannel).toHaveBeenCalledWith(channel);
+  });
 });

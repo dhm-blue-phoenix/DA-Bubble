@@ -165,6 +165,18 @@ export class HeaderComponent {
     this.focusSearchInput()
   }
 
+  navigateProfile(profile: Profile): void {
+    this.clearSearchDropdown(true)
+    this.clearSearchInput()
+    this.openSelection.emit({ type: 'chat', id: profile.id })
+  }
+
+  navigateChannel(channel: ChannelIdAndName): void {
+    this.clearSearchDropdown(true)
+    this.clearSearchInput()
+    this.openSelection.emit({ type: 'channel', id: channel.id })
+  }
+
   private sendDirectTargetMessage(): void {
     const text = this.mention.text.trim()
     if (!text) return

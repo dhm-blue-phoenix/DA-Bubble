@@ -69,6 +69,54 @@ describe('HeaderComponent search compose', () => {
     expect(component.mention.text).toBe('@');
   });
 
+  it('navigates from a profile suggestion with Space and clears the input', async () => {
+    const fixture = TestBed.createComponent(HeaderComponent);
+    const component = fixture.componentInstance;
+    const openSelection = vi.fn();
+    component.openSelection.subscribe(openSelection);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector(
+      'input[aria-label="Nachrichten suchen"]',
+    ) as HTMLInputElement;
+    input.value = '@ber';
+    input.dispatchEvent(new Event('input'));
+    component.mention.trigger.set({ trigger: '@', query: 'ber', start: 0 });
+    component.navigateProfile(profile);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(openSelection).toHaveBeenCalledWith({
+      type: 'chat',
+      id: profile.id,
+    });
+    expect(input.value).toBe('');
+  });
+
+  it('navigates from a channel suggestion with Space and clears the input', async () => {
+    const fixture = TestBed.createComponent(HeaderComponent);
+    const component = fixture.componentInstance;
+    const openSelection = vi.fn();
+    component.openSelection.subscribe(openSelection);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector(
+      'input[aria-label="Nachrichten suchen"]',
+    ) as HTMLInputElement;
+    input.value = '#ent';
+    input.dispatchEvent(new Event('input'));
+    component.mention.trigger.set({ trigger: '#', query: 'ent', start: 0 });
+    component.navigateChannel({ id: 'channel-1', name: 'entwicklung' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(openSelection).toHaveBeenCalledWith({
+      type: 'channel',
+      id: 'channel-1',
+    });
+    expect(input.value).toBe('');
+  });
+
   it('confirms the first @ suggestion with Enter without navigating', async () => {
     const fixture = TestBed.createComponent(HeaderComponent);
     const component = fixture.componentInstance;

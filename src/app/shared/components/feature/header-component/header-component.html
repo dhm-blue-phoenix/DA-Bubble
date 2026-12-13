@@ -18,7 +18,9 @@
                     [profiles]="mention.trigger() ? mention.profileSuggestions(true) : mention.emailSuggestions()"
                     [channels]="mention.channelSuggestions()"
                     (selectProfile)="onSelectProfile($event)"
-                    (selectChannel)="onSelectChannel($event)">
+                    (selectChannel)="onSelectChannel($event)"
+                    (navigateProfile)="navigateProfile($event)"
+                    (navigateChannel)="navigateChannel($event)">
                 </app-selection-suggestions>
             }
             @else if (searchResults().length > 0) {
@@ -55,7 +57,9 @@
                     [channels]="mention.channelSuggestions()"
                     [fullWidth]="true"
                     (selectProfile)="onSelectProfile($event)"
-                    (selectChannel)="onSelectChannel($event)">
+                    (selectChannel)="onSelectChannel($event)"
+                    (navigateProfile)="navigateProfile($event)"
+                    (navigateChannel)="navigateChannel($event)">
                 </app-selection-suggestions>
             }
             @else if (searchResults().length > 0) {
