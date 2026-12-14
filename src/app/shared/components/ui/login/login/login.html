@@ -27,14 +27,29 @@
             <span class="sep_text">ODER</span>
         </div>
         
-        <button type="button" class="flex items-center input_container justify-center mb-[16px] md:mb-[32px]" (click)="this.googleLogin()">
-            <img src="assets/svg/icons/google.svg" alt="google-logo">
-            <span>Anmelden mit Google</span>
+        <button type="button" class="btn-accent-spinner relative flex items-center input_container justify-center mb-[16px] md:mb-[32px]" [disabled]="isBusy()" [attr.aria-busy]="loadingGoogle()" (click)="this.googleLogin()">
+            <span class="flex items-center gap-4" [class.invisible]="showGoogleLoading()">
+                <img src="assets/svg/icons/google.svg" alt="google-logo">
+                <span>Anmelden mit Google</span>
+            </span>
+            @if (showGoogleLoading()) {
+                <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+            }
         </button>
         
         <div class="flex gap-[16px] md:gap-[32px] flex-col sm:flex-row sm:flex-row pt-6">
-            <button type="submit" class="btn_raw bg-[var(--highligh-color)] text-white font-bold" [disabled]="email.invalid || password.invalid">Anmelden</button>
-            <button type="button" (click)="login_as_guest()" class="btn_raw text-[var(--highligh-color)] border font-bold">Gäste-Login</button>
+            <button type="submit" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold" [disabled]="email.invalid || password.invalid || isBusy()" [attr.aria-busy]="loadingLogin()">
+                <span [class.invisible]="showLoginLoading()">Anmelden</span>
+                @if (showLoginLoading()) {
+                    <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+                }
+            </button>
+            <button type="button" (click)="login_as_guest()" [disabled]="isBusy()" [attr.aria-busy]="loadingGuest()" class="btn-accent-spinner relative inline-flex items-center justify-center btn_raw text-[var(--highligh-color)] border font-bold">
+                <span [class.invisible]="showGuestLoading()">Gäste-Login</span>
+                @if (showGuestLoading()) {
+                    <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+                }
+            </button>
         </div>
     </form>
 </div>

@@ -23,7 +23,7 @@ export class DatabaseAuth {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.setupWindowFocusListener();
+      //this.setupWindowFocusListener(); Status anzeige ist deaktivirt
     }
   }
 

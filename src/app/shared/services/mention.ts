@@ -53,6 +53,11 @@ export class MentionService {
   }
 
   detectTrigger(text: string, cursorPosition: number, requireStart = false): MentionTrigger | null {
+    if (requireStart && (text.startsWith('@') || text.startsWith('#'))) {
+      const trigger = text[0] as '@' | '#'
+      return { trigger, query: text.slice(1), start: 0 }
+    }
+
     const textBeforeCursor = text.slice(0, cursorPosition)
 
     let triggerIndex = textBeforeCursor.length - 1
@@ -138,7 +143,10 @@ export class MentionController {
   private insertSelection(prefix: string, name: string) {
     const activeTrigger = this.trigger()
     const start = activeTrigger ? activeTrigger.start : 0
-    const end = activeTrigger ? activeTrigger.start + 1 + activeTrigger.query.length : this.text.length
+    let end = activeTrigger ? activeTrigger.start + 1 + activeTrigger.query.length : this.text.length
+    if (activeTrigger) {
+      while (end < this.text.length && !/\s/.test(this.text[end])) end++
+    }
 
     const textBeforeTrigger = this.text.slice(0, start)
     const textAfterQuery = this.text.slice(end)

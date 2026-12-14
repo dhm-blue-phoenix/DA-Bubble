@@ -15,6 +15,7 @@ import { Messages, SearchMessages } from '../interfaces/messages';
 import { SignalChannel, SignalChannels } from '../interfaces/db/db-channels';
 import { MsgType, ReactionResult } from '../interfaces/db/db-messages';
 import { isPlatformBrowser } from '@angular/common';
+import { MessageCache } from './message-cache';
 
 @Injectable({
   providedIn: 'root',
@@ -25,6 +26,7 @@ export class Database {
 
   private readonly db_profiles: DatabaseProfiles = inject(DatabaseProfiles);
   private readonly db_auth: DatabaseAuth = inject(DatabaseAuth);
+  private readonly messageCache: MessageCache = inject(MessageCache);
   private readonly db_chats: DatabaseChats = inject(DatabaseChats);
   private readonly db_messages: DatabaseMessages = inject(DatabaseMessages);
   private readonly db_channels: DatabaseChannels = inject(DatabaseChannels);
@@ -32,18 +34,30 @@ export class Database {
 
   /** A read-only signal containing all user profiles. */
   public readonly profiles: Signal<Profiles> = this.db_profiles._profiles.asReadonly();
+  /** A read-only signal indicating whether user profiles are loading. */
+  public readonly profilesLoading: Signal<boolean> = this.db_profiles._profilesLoading.asReadonly();
   /** A read-only signal containing the current user's login status (true/false). */
   public readonly isLogin: Signal<boolean> = this.db_auth._isUserLogin.asReadonly();
   /** A read-only signal containing the direct messages in the current view. */
   public readonly chatMsg: Signal<Messages> = this.db_messages._chat_messages.asReadonly();
+  /** A read-only signal indicating whether direct chat messages are loading. */
+  public readonly chatMessagesLoading: Signal<boolean> = this.db_messages._chat_loading.asReadonly();
   /** A read-only signal containing the messages in the current channel. */
   public readonly channelMsg: Signal<Messages> = this.db_messages._channel_messages.asReadonly();
+  /** A read-only signal indicating whether channel messages are loading. */
+  public readonly channelMessagesLoading: Signal<boolean> = this.db_messages._channel_loading.asReadonly();
   /** A read-only signal containing the messages in the current thread. */
   public readonly threadMsg: Signal<Messages> = this.db_messages._thread_messages.asReadonly();
+  /** A read-only signal indicating whether thread messages are loading. */
+  public readonly threadMessagesLoading: Signal<boolean> = this.db_messages._thread_loading.asReadonly();
   /** A read-only signal containing the IDs and names of channels the user belongs to. */
   public readonly channels: Signal<SignalChannels> = this.db_channels._channels.asReadonly();
+  /** A read-only signal indicating whether the channels list is loading. */
+  public readonly channelsLoading: Signal<boolean> = this.db_channels._channelsLoading.asReadonly();
   /** A read-only signal containing details for the currently open channel. */
   public readonly channel: Signal<SignalChannel> = this.db_channels._channel.asReadonly();
+  /** A read-only signal indicating whether the active channel details are loading. */
+  public readonly channelLoading: Signal<boolean> = this.db_channels._channelLoading.asReadonly();
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
@@ -58,7 +72,10 @@ export class Database {
   private setupAuthListener(): void {
     this.supabase.auth.onAuthStateChange(
       async (event: AuthChangeEvent, session: Session | null): Promise<void> => {
-        if (!session?.user) return this.db_auth.eventHelperSignedOut();
+        if (!session?.user) {
+          this.db_messages.clearCachedMessagesForUser(this.db_auth.getCurrentUserId());
+          return this.db_auth.eventHelperSignedOut();
+        }
         this.db_auth.eventHelperMainSetup(session);
         switch (event) {
           case 'SIGNED_IN':
@@ -175,6 +192,7 @@ export class Database {
    * Signs out the current user and clears all cached signals.
    */
   public async logout(): Promise<void> {
+    this.db_messages.clearCachedMessagesForUser(this.db_auth.getCurrentUserId());
     this.db_profiles._profiles.set([]);
     this.db_messages._chat_messages.set([]);
     this.db_messages._channel_messages.set([]);
@@ -196,6 +214,16 @@ export class Database {
   /** Clears the cached messages for the current chat. */
   public clearChatMessages(): void {
     this.db_messages._chat_messages.set([]);
+  }
+
+  /** Clears the cached messages for the current channel. */
+  public clearChannelMessages(): void {
+    this.db_messages._channel_messages.set([]);
+  }
+
+  /** Clears the cached details for the current channel. */
+  public clearChannelContent(): void {
+    this.db_channels._channel.set(null);
   }
 
   /**
@@ -231,7 +259,23 @@ export class Database {
    * @returns {Promise<string>} The chat ID, or an empty string.
    */
   public async getChatId(otherUserId: string): Promise<string> {
-    return await this.safeCall((): Promise<string> => this.db_chats.getChatId(this.db_auth.getCurrentUserId(), otherUserId), '');
+    const userId = this.db_auth.getCurrentUserId();
+    const chatId = await this.safeCall(
+      (): Promise<string> => this.db_chats.getChatId(userId, otherUserId),
+      '',
+    );
+    if (chatId) this.messageCache.writeChatId(userId, otherUserId, chatId);
+    return chatId;
+  }
+
+  public getCachedChatId(otherUserId: string): string | null {
+    const userId = this.db_auth.getCurrentUserId();
+    const cachedChatId = this.messageCache.readChatId(userId, otherUserId);
+    if (cachedChatId) return cachedChatId;
+
+    const inferredChatId = this.messageCache.findChatIdForPartner(userId, otherUserId);
+    if (inferredChatId) this.messageCache.writeChatId(userId, otherUserId, inferredChatId);
+    return inferredChatId;
   }
 
   /**
@@ -251,12 +295,26 @@ export class Database {
    * @param {string} senderId - The sender's profile ID.
    * @param {string} content - The message text.
    */
-  public async newMsg( msgType: MsgType, threadChannelId: string | null, id: string, senderId: string, content: string): Promise<void> {
+  public async newMsg(
+    msgType: MsgType,
+    threadParentId: string | null,
+    id: string,
+    senderId: string,
+    content: string,
+    threadParentType: 'channel' | 'chat' = 'channel',
+  ): Promise<void> {
     if (msgType === 'channel') {
       const user = this.channel()?.channel_members.find(member => member.user_id === senderId);
       if (!user) throw new Error(`User is not in this channel.`);
     }
-    await this.safeCall((): Promise<void> => this.db_messages.createNewMessage( msgType, threadChannelId, id.trim(), senderId.trim(), content.trim()), undefined);
+    await this.safeCall((): Promise<void> => this.db_messages.createNewMessage(
+      msgType,
+      threadParentId,
+      id.trim(),
+      senderId.trim(),
+      content.trim(),
+      threadParentType,
+    ), undefined);
   }
 
   /**

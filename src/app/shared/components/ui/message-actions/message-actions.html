@@ -21,7 +21,7 @@
         </div>
     }
 
-    @if (isChannel) {
+    @if (canOpenThread) {
         <button type="button" (click)="openThread.emit()" class="size-7 md:size-8 rounded-full flex items-center justify-center hover:bg-[var(--hover-bg)]" aria-label="Thread öffnen">
                 <img src="assets/svg/icons/icon_black/answer.svg" alt="reaction">
         </button>

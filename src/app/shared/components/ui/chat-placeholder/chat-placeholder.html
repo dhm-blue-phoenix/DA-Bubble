@@ -24,8 +24,12 @@
     }
     @else if (type !== 'search') {
         <div class="flex items-center gap-[24px]">
-            <img class="size-[100px]" [src]="'assets/svg/avatar/avatar_small/' + (profile?.avatar || '1') + '.svg'" alt="avatar">
-            <span class="text-2xl font-bold">{{ profile?.name }}{{ isSelfChat ? ' (Du)' : '' }}</span>
+            <app-avatar class="size-[100px]" [avatar]="profile?.avatar" [loading]="!profile" alt="avatar"></app-avatar>
+            @if (profile) {
+                <span class="text-2xl font-bold">{{ profile.name }}{{ isSelfChat ? ' (Du)' : '' }}</span>
+            } @else if (showProfileLoading()) {
+                <div class="h-[24px] w-40 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+            }
         </div>
         @if (isSelfChat) {
             <div>
@@ -37,7 +41,7 @@
         @else {
             <div>
                 <span class="text-xl font-semibold text-black/50">Diese Unterhaltung findet nur zwischen </span>
-                <span class="text-xl text-[var(--hover-text)]">@{{ profile?.name }}</span>
+                <button type="button" class="text-xl text-[var(--hover-text)] bg-transparent border-0 p-0 hover:underline" [attr.aria-label]="'Profil von ' + profile?.name + ' öffnen'" (click)="openUserProfile()">@{{ profile?.name }}</button>
                 <span class="text-xl font-semibold text-black/50"> und dir statt.</span>
             </div> 
         }

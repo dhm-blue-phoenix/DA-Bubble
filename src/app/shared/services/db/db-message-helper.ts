@@ -25,6 +25,10 @@ export class DatabaseMessageHelper {
     return chatId === message['chat_id'];
   }
 
+  public getCurrentUserId(): string {
+    return this.db_auth.getCurrentUserId();
+  }
+
   /**
    * Checks whether the current user is a recipient of a chat, channel, or thread message
    * and displays a browser notification when appropriate.

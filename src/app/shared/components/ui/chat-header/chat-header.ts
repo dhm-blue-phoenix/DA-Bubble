@@ -4,10 +4,11 @@ import { Profile } from '../../../interfaces/profile';
 import { SignalChannel, ChannelIdAndName } from '../../../interfaces/db/db-channels';
 import { MentionService, MentionController } from '../../../services/mention';
 import { SelectionSuggestions } from '../selection-suggestions/selection-suggestions';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'app-chat-header',
-  imports: [FormsModule, SelectionSuggestions],
+  imports: [FormsModule, SelectionSuggestions, Avatar],
   templateUrl: './chat-header.html',
   styleUrl: './chat-header.css',
 })
@@ -17,8 +18,10 @@ export class ChatHeader {
   @Input() isSelfChat: boolean = false
   @Input() channelInfo: SignalChannel = null
   @Input() memberProfiles: Profile[] = []
+  @Input() loading = false
 
   @Output() openChannelInfo = new EventEmitter<void>()
+  @Output() openProfile = new EventEmitter<Profile>()
   @Output() openAddMember = new EventEmitter<HTMLElement>()
   @Output() openMembers = new EventEmitter<HTMLElement>()
   @Output() openSelection = new EventEmitter<{ type: 'chat' | 'channel'; id: string }>()
@@ -26,6 +29,10 @@ export class ChatHeader {
   mention: MentionController = inject(MentionService).createController(true)
 
   searchFocused: WritableSignal<boolean> = signal(false)
+
+  openDmProfile(): void {
+    if (this.dmPartner) this.openProfile.emit(this.dmPartner)
+  }
 
   onSearchFieldClick(input: HTMLInputElement) {
     this.mention.onInput(input)

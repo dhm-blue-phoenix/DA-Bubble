@@ -9,7 +9,7 @@ import { Component, Input, Output, EventEmitter, signal, WritableSignal } from '
 export class MessageActions {
   @Input() isOwnMessage = false
   @Input() isThread = false
-  @Input() isChannel = false
+  @Input() canOpenThread = false
 
   @Output() react = new EventEmitter<number>()
   @Output() openThread = new EventEmitter<void>()

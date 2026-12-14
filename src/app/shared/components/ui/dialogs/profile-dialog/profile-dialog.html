@@ -5,22 +5,34 @@
         <button (click)="closed.emit()" class="hover_btn size-9 md:size-[40px] shrink-0 rounded-full flex items-center justify-center hover:bg-[var(--hover-bg)]"><img class="size-5" src="assets/svg/icons/icon_black/close.svg" alt=""></button>
     </div>
 
-    <img class="size-24 md:size-32 lg:size-[170px]" [src]="'assets/svg/avatar/avatar_small/' + (profile?.avatar || '1') + '.svg'" alt="avatar">
+    <app-avatar class="size-24 md:size-32 lg:size-[170px]" [avatar]="profile?.avatar" [loading]="!profile" alt="avatar"></app-avatar>
 
-    <span class="text-2xl md:text-3xl font-bold text-center break-words">{{ profile?.name }}</span>
+    @if (profile) {
+        <span class="text-2xl md:text-3xl font-bold text-center break-words">{{ profile.name }}</span>
 
-    <div class="flex items-center gap-4 w-full">
-        <div class="status_dot shrink-0" [class]="profile?.status"></div>
-        <span class="text-lg md:text-xl" [style.color]="'var(--status-' + (profile?.status || 'offline') + ')'">{{ profile?.status === 'online' ? 'Aktiv' : profile?.status === 'away' ? 'Abwesend' : 'Offline' }}</span>
-    </div>
-
-    <div class="w-full flex flex-col gap-2">
-        <div class="flex items-center gap-4">
-            <img class="size-[24px] shrink-0" src="assets/svg/icons/icon_black/mail_black.svg" alt="email_icon">
-            <span class="font-bold text-lg md:text-xl">E-Mail-Adresse</span>
+        <div class="flex items-center gap-4 w-full">
+            <div class="status_dot shrink-0" [class]="profile.status"></div>
+            <span class="text-lg md:text-xl" [style.color]="'var(--status-' + (profile.status || 'offline') + ')'">{{ profile.status === 'online' ? 'Aktiv' : profile.status === 'away' ? 'Abwesend' : 'Offline' }}</span>
         </div>
-        <a [href]="'mailto:' + profile?.email" class="text-[var(--hover-text)] text-base md:text-lg break-all">{{ profile?.email }}</a>
-    </div>
+
+        <div class="w-full flex flex-col gap-2">
+            <div class="flex items-center gap-4">
+                <img class="size-[24px] shrink-0" src="assets/svg/icons/icon_black/mail_black.svg" alt="email_icon">
+                <span class="font-bold text-lg md:text-xl">E-Mail-Adresse</span>
+            </div>
+            <a [href]="'mailto:' + profile.email" class="text-[var(--hover-text)] text-base md:text-lg break-all">{{ profile.email }}</a>
+        </div>
+    } @else if (showProfileLoading()) {
+        <div class="h-[28px] w-44 rounded-md skeleton-shimmer" aria-hidden="true"></div>
+        <div class="flex items-center gap-4 w-full" aria-hidden="true">
+            <div class="size-[16px] rounded-full shrink-0 skeleton-shimmer"></div>
+            <div class="h-[20px] w-24 rounded-md skeleton-shimmer"></div>
+        </div>
+        <div class="w-full flex flex-col gap-2" aria-hidden="true">
+            <div class="h-[20px] w-36 rounded-md skeleton-shimmer"></div>
+            <div class="h-[18px] w-56 rounded-md skeleton-shimmer"></div>
+        </div>
+    }
 
     <button (click)="sendMessage()" class="btn_raw bg-[var(--highligh-color)] text-white font-bold rounded-full flex items-center gap-2">
         <img class="size-5" src="assets/svg/icons/icon_white/mode_comment_white.svg" alt="">

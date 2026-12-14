@@ -1,6 +1,6 @@
 <button class="flex items-center justify-items-start gap-2 cursor-pointer user_container" [class.aktiv]="isActive">
     <div class="relative size-[48px]">
-        <img class="size-[48px]" [src]="'assets/svg/avatar/avatar_small/' + (user.avatar || '1') + '.svg'" alt="avatar">
+        <app-avatar class="size-[48px]" [avatar]="user.avatar" alt="avatar"></app-avatar>
         <div class="status" [class]="user.status"></div>
 
     </div>

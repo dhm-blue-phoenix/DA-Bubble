@@ -3,6 +3,8 @@ import { DatabaseMessages } from './db-messages';
 import { Supabase } from './db-superbase';
 import { PLATFORM_ID } from '@angular/core';
 import { Message, Reaction } from '../../interfaces/messages';
+import { MessageCache } from '../message-cache';
+import { DatabaseMessageHelper } from './db-message-helper';
 
 describe('DatabaseMessages', () => {
   let service: DatabaseMessages;
@@ -14,6 +16,7 @@ describe('DatabaseMessages', () => {
   let reactionsChain: any;
   let defaultChain: any;
   let mockSupabaseService: any;
+  let mockMessageCache: any;
 
   const DEBUG_TEST_FLOW = true; // Set to true to monitor mocked database queries and realtime events
 
@@ -34,6 +37,7 @@ describe('DatabaseMessages', () => {
       ilike: vi.fn().mockImplementation((...args) => { logCall('ilike', args); return chain; }),
       is: vi.fn().mockImplementation((...args) => { logCall('is', args); return chain; }),
       limit: vi.fn().mockImplementation((...args) => { logCall('limit', args); return chain; }),
+      gte: vi.fn().mockImplementation((...args) => { logCall('gte', args); return chain; }),
       order: vi.fn().mockImplementation((...args) => { logCall('order', args); return chain; }),
       single: vi.fn().mockImplementation((...args) => { logCall('single', args); return chain; }),
       maybeSingle: vi.fn().mockImplementation((...args) => { logCall('maybeSingle', args); return chain; }),
@@ -84,6 +88,12 @@ describe('DatabaseMessages', () => {
     mockSupabaseService = {
       supabase: mockSupabaseClient,
     };
+    mockMessageCache = {
+      read: vi.fn().mockReturnValue(null),
+      write: vi.fn(),
+      mergeIfCached: vi.fn(),
+      removeUser: vi.fn(),
+    };
   });
 
   describe('in Browser environment', () => {
@@ -91,6 +101,12 @@ describe('DatabaseMessages', () => {
       TestBed.configureTestingModule({
         providers: [
           DatabaseMessages,
+          { provide: DatabaseMessageHelper, useValue: {
+            checkChat: (chatId: string, message: Message) => chatId === message.chat_id,
+            checkCurrentChat: vi.fn().mockResolvedValue(undefined),
+            getCurrentUserId: () => 'user_1',
+          } },
+          { provide: MessageCache, useValue: mockMessageCache },
           { provide: Supabase, useValue: mockSupabaseService },
           { provide: PLATFORM_ID, useValue: 'browser' },
         ],
@@ -129,6 +145,7 @@ describe('DatabaseMessages', () => {
       const results = await service.searchMessages('match');
 
       expect(results[0]).toMatchObject({ chat_id: 'chat_1', thread_id: 'thread_1' });
+      expect(messagesChain.select).toHaveBeenCalledWith(expect.stringContaining('sender_id'));
       expect(threadsChain.in).toHaveBeenCalledWith('id', ['thread_1']);
     });
 
@@ -155,6 +172,7 @@ describe('DatabaseMessages', () => {
         } as any;
 
         service.currentChatId = 'chat_1';
+        service['currentConversationIds'].chat = 'chat_1';
         triggerEvent('messages', { table: 'messages', eventType: 'INSERT', new: newMsg });
         expect(service._chat_messages()).toContainEqual(newMsg);
       });
@@ -172,6 +190,7 @@ describe('DatabaseMessages', () => {
           edited_at: null,
         } as any;
 
+        service['currentConversationIds'].channel = 'chan_1';
         triggerEvent('messages', { table: 'messages', eventType: 'INSERT', new: newMsg });
         expect(service._channel_messages()).toContainEqual(newMsg);
       });
@@ -189,6 +208,7 @@ describe('DatabaseMessages', () => {
           edited_at: null,
         } as any;
 
+        service['currentConversationIds'].thread = 'thread_1';
         triggerEvent('messages', { table: 'messages', eventType: 'INSERT', new: newMsg });
         expect(service._thread_messages()).toContainEqual(newMsg);
       });
@@ -208,6 +228,7 @@ describe('DatabaseMessages', () => {
         const updatedMsg: Message = { ...oldMsg, content: 'Updated', edited_at: '2026-06-28T12:05:00Z' };
 
         service._chat_messages.set([oldMsg]);
+        service['currentConversationIds'].chat = 'chat_1';
         triggerEvent('messages', { table: 'messages', eventType: 'UPDATE', new: updatedMsg });
         expect(service._chat_messages()).toContainEqual(updatedMsg);
       });
@@ -227,6 +248,7 @@ describe('DatabaseMessages', () => {
         const updatedMsg: Message = { ...oldMsg, content: 'Updated Thread', edited_at: '2026-06-28T12:05:00Z' };
 
         service._thread_messages.set([oldMsg]);
+        service['currentConversationIds'].thread = 'thread_1';
         triggerEvent('messages', { table: 'messages', eventType: 'UPDATE', new: updatedMsg });
         expect(service._thread_messages()).toContainEqual(updatedMsg);
       });
@@ -291,7 +313,49 @@ describe('DatabaseMessages', () => {
         await service.getMessages('thread' as any, 'thread_1');
 
         expect(messagesChain.eq).toHaveBeenCalledWith('thread_id', 'thread_1');
-        expect(service._thread_messages()).toEqual(mockMessages);
+        expect(service._thread_messages()).toEqual([{ ...mockMessages[0], reactions: [] }]);
+      });
+
+      it('loads cached messages and fetches only messages at or after the latest cached timestamp', async () => {
+        const cachedMessage: Message = {
+          id: 'msg_cached',
+          sender_id: 'user_1',
+          content: 'Cached message',
+          reactions: [],
+          channel_id: null,
+          chat_id: 'chat_1',
+          thread_id: null,
+          created_at: '2026-06-28T12:00:00.000Z',
+          edited_at: null,
+        };
+        const newMessage: Message = {
+          ...cachedMessage,
+          id: 'msg_new',
+          content: 'New message',
+          created_at: '2026-06-28T12:01:00.000Z',
+        };
+        mockMessageCache.read.mockReturnValueOnce([cachedMessage]);
+        messagesChain.order.mockImplementation(() => {
+          expect(service._chat_messages()).toEqual([cachedMessage]);
+          return messagesChain;
+        });
+        messagesChain.then.mockImplementation((onfulfilled: any) =>
+          Promise.resolve({ data: [cachedMessage, newMessage], error: null }).then(onfulfilled),
+        );
+
+        const loadPromise = service.getMessages('chat', 'chat_1');
+        expect(service._chat_messages()).toEqual([cachedMessage]);
+        expect(messagesChain.order).not.toHaveBeenCalled();
+        await loadPromise;
+
+        expect(messagesChain.gte).toHaveBeenCalledWith('created_at', cachedMessage.created_at);
+        expect(service._chat_messages()).toEqual([cachedMessage, newMessage]);
+        expect(mockMessageCache.write).toHaveBeenCalledWith(
+          'user_1',
+          'chat',
+          'chat_1',
+          [cachedMessage, newMessage],
+        );
       });
 
       it('should create a new message for thread', async () => {
@@ -306,7 +370,41 @@ describe('DatabaseMessages', () => {
           channel_id: 'chan_1',
           sender_id: 'user_1',
           content: 'New Thread Message',
+          thread_only: true,
         });
+      });
+
+      it('should create a new message for a direct-message thread', async () => {
+        messagesChain.then.mockImplementation((onfulfilled: any) =>
+          Promise.resolve({ data: { id: 'msg_6' }, error: null }).then(onfulfilled),
+        );
+
+        await service.createNewMessage(
+          'thread',
+          'chat_1',
+          'thread_1',
+          'user_1',
+          'New Direct Message Thread Reply',
+          'chat',
+        );
+
+        expect(messagesChain.insert).toHaveBeenCalledWith({
+          thread_id: 'thread_1',
+          chat_id: 'chat_1',
+          sender_id: 'user_1',
+          content: 'New Direct Message Thread Reply',
+          thread_only: true,
+        });
+      });
+
+      it('should exclude direct-message thread replies from the chat history', async () => {
+        messagesChain.then.mockImplementation((onfulfilled: any) =>
+          Promise.resolve({ data: [], error: null }).then(onfulfilled),
+        );
+
+        await service.getMessages('chat', 'chat_1');
+
+        expect(messagesChain.is).toHaveBeenCalledWith('thread_only', null);
       });
 
       it('should create a new message for chat', async () => {

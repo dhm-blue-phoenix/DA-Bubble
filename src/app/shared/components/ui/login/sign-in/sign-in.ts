@@ -1,13 +1,15 @@
-import { Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from "@angular/router";
 import { Database } from '../../../../services/db';
-import { FormsModule, NgForm} from '@angular/forms';
-import { SignInService } from '../../../../services/singin_service'
+import { FormsModule, NgForm } from '@angular/forms';
+import { SignInService } from '../../../../services/singin_service';
+import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 
 @Component({
   selector: 'app-sign-in',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, Spinner],
   templateUrl: './sign-in.html',
   styleUrl: './sign-in.css',
 })
@@ -24,22 +26,29 @@ export class SignIn {
   };
 
   checkbox = false;
-  existEmail = signal(false);
-  submitted = signal(false);
+  public existEmail: boolean = false;
+  submitted = false;
+  loading = signal(false);
+  showLoading = delayedLoading(this.loading);
 
   async setSignInData(ngForm: NgForm) {
-    this.submitted.set(true);
-    this.existEmail.set(await this.db.checkExistEmailForNewUser(this.register_Data.email));
-    if (ngForm.form.valid && !this.existEmail()) {
-      this.signin.data.set({
-        email: this.register_Data.email,
-        password: this.register_Data.password,
-        name: this.register_Data.name,
-        avatar: '',
-      });
-      this.router.navigate(['/select-avatar']);
+    if (this.loading()) return;
+    this.loading.set(true);
+    try {
+      this.existEmail = await this.db.checkExistEmailForNewUser(this.register_Data.email);
+      this.submitted = true;
+      if (ngForm.form.valid && !this.existEmail) {
+        this.signin.data.set({
+          email: this.register_Data.email,
+          password: this.register_Data.password,
+          name: this.register_Data.name,
+          avatar: '',
+        });
+        this.router.navigate(['/select-avatar']);
+      }
+    } finally {
+      this.loading.set(false);
     }
-    return;
   }
 
   public navigateRoute(route: String): void {

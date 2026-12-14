@@ -11,7 +11,7 @@
         @for (member of memberProfiles; track member.id) {
             <button (click)="openProfile.emit(member)" class="flex items-center gap-3 px-2 py-2 rounded-2xl pointer hover:bg-[var(--hover-bg)] w-full min-w-0">
                 <div class="relative size-10 md:size-[48px] shrink-0">
-                    <img class="size-10 md:size-[48px] rounded-full" [src]="'assets/svg/avatar/avatar_small/' + (member.avatar || '1') + '.svg'" alt="avatar">
+                    <app-avatar class="size-10 md:size-[48px]" [avatar]="member.avatar" alt="avatar"></app-avatar>
                     <div class="status" [class]="member.status"></div>
                 </div>
                 <span class="text-lg md:text-xl font-semibold truncate">{{ member.name }}{{ member.id === db.getCurrentUserId() ? ' (Du)' : '' }}</span>

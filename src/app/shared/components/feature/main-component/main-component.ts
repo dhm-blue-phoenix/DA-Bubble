@@ -12,10 +12,13 @@ import { Profile } from '../../../interfaces/profile';
 import { Message } from '../../../interfaces/messages';
 import { Dialogs } from '../../ui/dialogs/dialogs';
 import { ChatPlaceholder } from '../../ui/chat-placeholder/chat-placeholder';
+import { Avatar } from '../../ui/avatar/avatar';
+import { MessageSkeleton } from '../../ui/message-skeleton/message-skeleton';
+import { delayedLoading } from '../../../services/delayed-loading';
 
 @Component({
   selector: 'app-main-component',
-  imports: [Workspace, Channels, Chat, Input, Thread, ChatHeader, Dialogs, ChatPlaceholder],
+  imports: [Workspace, Channels, Chat, Input, Thread, ChatHeader, Dialogs, ChatPlaceholder, Avatar, MessageSkeleton],
   templateUrl: './main-component.html',
   styleUrl: './main-component.css',
 })
@@ -28,12 +31,42 @@ export class MainComponent {
     mobileShowMenu: WritableSignal<boolean> = signal(true)
     active_type: WritableSignal<'channel' | 'chat' | 'search' | null> = signal(null)
     dm_partner: WritableSignal<Profile | null> = signal<Profile | null>(null)
-    dialog_mode: WritableSignal<'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | null> = signal(null)
+    dialog_mode: WritableSignal<'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | 'profile' | null> = signal(null)
     dialogAnchor: WritableSignal<DOMRect | null> = signal(null)
     profile_user: WritableSignal<Profile | null> = signal(null)
     thread_root_id: WritableSignal<string | null> = signal(null)
     threadFocusMessageId: WritableSignal<string | null> = signal(null)
     threadScrollToMessageId: string | null = null
+    searchResultHighlightId: WritableSignal<string | null> = signal(null)
+    private searchResultHighlightTimeout: ReturnType<typeof setTimeout> | null = null
+    mainDraftCacheKey = ''
+    threadDraftCacheKey = ''
+    private mainViewSeq = 0
+    private threadViewSeq = 0
+    private activeDmUserId = ''
+    private activeMainOpenPromise: Promise<void> | null = null
+
+    channelsLoading = computed(() => this.db.channelsLoading?.() ?? false)
+    profilesLoading = computed(() => this.db.profilesLoading?.() ?? false)
+    showChannelsLoading = delayedLoading(this.channelsLoading)
+    showProfilesLoading = delayedLoading(this.profilesLoading)
+    showChatHeaderLoading = delayedLoading(() => this.active_type() === 'chat' && !this.dm_partner())
+    messagesLoading = signal(false)
+    showMessagesLoading = delayedLoading(() => this.messagesLoading() && this.active_content().length === 0)
+    channelHeaderLoading = signal(false)
+    showChannelHeaderLoading = delayedLoading(this.channelHeaderLoading)
+    threadLoading = signal(false)
+    showThreadLoading = delayedLoading(() => this.threadLoading() && this.db.threadMsg().length === 0)
+    sendingMain = signal(false)
+    showSendingMain = delayedLoading(this.sendingMain)
+    sendingThread = signal(false)
+    showSendingThread = delayedLoading(this.sendingThread)
+    savingChannel = signal(false)
+    showSavingChannel = delayedLoading(this.savingChannel)
+    leavingChannel = signal(false)
+    showLeavingChannel = delayedLoading(this.leavingChannel)
+    savingProfile = signal(false)
+    showSavingProfile = delayedLoading(this.savingProfile)
     
     chatInput = viewChild(Input)
     chatHistory = viewChild<ElementRef<HTMLDivElement>>('chatHistory')
@@ -170,18 +203,48 @@ toggleMenu(menu: 'dmOpen' | 'channelOpen' | 'workspace' | 'thread') {
     if (menu === 'thread') this.thread_Open = !this.thread_Open;
 }
 
-async open_Dm(id:string){
+async open_Dm(id:string, focusComposer = true){
+    if (this.active_type() === 'chat' && this.activeDmUserId === id) {
+        this.mobileShowMenu.set(false)
+        if (this.activeMainOpenPromise) {
+            await this.activeMainOpenPromise
+        } else if (focusComposer) {
+            this.chatInput()?.focus()
+        }
+        return
+    }
+
+    const seq = ++this.mainViewSeq
+    const cachedDm = this.db.getCachedChatId(id)
+    this.activeDmUserId = id
     this.db.clearChatMessages()
     this.scrollToMessageId = null
     this.thread_Open = false
     this.active_type.set('chat')
     this.dm_partner.set(this.all_user().find(user => user.id === id) ?? null)
     this.mobileShowMenu.set(false)
+    this.messagesLoading.set(true)
+    this.channelHeaderLoading.set(false)
 
-    const dm = await this.db.getChatId(id)
-    this.chat_id = dm
-    this.db.loadMsg('chat', dm)
-    this.chatInput()?.focus()
+    const openTask = (async () => {
+        try {
+            const dm = cachedDm ?? await this.db.getChatId(id)
+            if (seq !== this.mainViewSeq) return
+            this.chat_id = dm
+            this.mainDraftCacheKey = `chat:${dm}`
+            await this.db.loadMsg('chat', dm)
+            if (seq !== this.mainViewSeq) return
+            if (focusComposer) this.chatInput()?.focus()
+        } finally {
+            if (seq === this.mainViewSeq) {
+                this.messagesLoading.set(false)
+                this.activeMainOpenPromise = null
+            }
+        }
+    })()
+
+    this.activeMainOpenPromise = openTask
+    await openTask
 }
 
 backToMenu() {
@@ -189,62 +252,199 @@ backToMenu() {
 }
 
 onOpenSelection(selection: { type: 'chat' | 'channel'; id: string ; messageId?: string; threadId?: string }) {
+    if (selection.messageId) this.highlightSearchResult(selection.messageId)
     if (selection.type === 'chat') this.open_Dm(selection.id)
     else this.open_Chat(selection.id, selection.messageId, selection.threadId)
 }
 
 async open_Chat_By_Id(chatId: string, messageId: string, threadId?: string) {
+    if (this.active_type() === 'chat' && this.chat_id === chatId && !this.messagesLoading()) {
+        this.mobileShowMenu.set(false)
+        this.highlightSearchResult(messageId)
+        if (threadId) {
+            this.thread_Open = true
+            this.db.clearThreadMessages()
+            this.thread_root_id.set(null)
+            this.threadFocusMessageId.set(messageId)
+            this.threadScrollToMessageId = messageId
+            this.threadLoading.set(true)
+            const rootMessageId = await this.db.getThreadRootMessageId(threadId)
+            if (rootMessageId) {
+                await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
+            } else {
+                this.threadLoading.set(false)
+            }
+        } else {
+            this.thread_Open = false
+            this.scrollToExistingMessage('msg-' + messageId)
+        }
+        return
+    }
+
+    const seq = ++this.mainViewSeq
+    this.activeDmUserId = ''
+    this.highlightSearchResult(messageId)
     const currentUserId = this.db.getCurrentUserId()
 
     this.db.clearChatMessages()
     this.active_type.set('chat')
+    this.dm_partner.set(null)
     this.scrollToMessageId = threadId ? null : messageId
     this.thread_Open = !!threadId
+    this.messagesLoading.set(true)
+    this.channelHeaderLoading.set(false)
     if (threadId) {
         this.db.clearThreadMessages()
         this.thread_root_id.set(null)
         this.threadFocusMessageId.set(messageId)
         this.threadScrollToMessageId = messageId
+        this.threadLoading.set(true)
     }
     this.chat_id = chatId
+    this.mainDraftCacheKey = `chat:${chatId}`
     this.mobileShowMenu.set(false)
-    await this.db.loadMsg('chat', chatId)
 
-    const partnerId = this.chat_content().find(message => message.sender_id !== currentUserId)?.sender_id ?? currentUserId
-    this.dm_partner.set(this.all_user().find(user => user.id === partnerId) ?? null)
-    if (threadId) {
-        const rootMessageId = await this.db.getThreadRootMessageId(threadId)
-        if (rootMessageId) {
-            await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
+    const openTask = (async () => {
+        try {
+            await this.db.loadMsg('chat', chatId)
+            if (seq !== this.mainViewSeq) return
+
+            const partnerId = this.chat_content().find(message => message.sender_id !== currentUserId)?.sender_id ?? currentUserId
+            this.activeDmUserId = partnerId
+            this.dm_partner.set(this.all_user().find(user => user.id === partnerId) ?? null)
+            if (threadId) {
+                const rootMessageId = await this.db.getThreadRootMessageId(threadId)
+                if (seq !== this.mainViewSeq) return
+                if (rootMessageId) {
+                    await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
+                } else {
+                    this.threadLoading.set(false)
+                }
+            }
+        } finally {
+            if (seq === this.mainViewSeq) {
+                this.messagesLoading.set(false)
+                this.activeMainOpenPromise = null
+            }
         }
-    }
+    })()
+
+    this.activeMainOpenPromise = openTask
+    await openTask
 }
 
-async open_Chat(id: string, messageId?: string, threadId?: string) {
+async open_Chat(id: string, messageId?: string, threadId?: string, focusComposer = true) {
+    if (this.active_type() === 'channel' && this.channel_id === id) {
+        this.mobileShowMenu.set(false)
+        if (!messageId && !threadId) {
+            if (this.activeMainOpenPromise) {
+                await this.activeMainOpenPromise
+            } else if (focusComposer) {
+                this.chatInput()?.focus()
+            }
+            return
+        }
+        if (!this.messagesLoading()) {
+            if (threadId) {
+                this.thread_Open = true
+                this.db.clearThreadMessages()
+                this.thread_root_id.set(null)
+                this.threadFocusMessageId.set(messageId ?? null)
+                this.threadScrollToMessageId = messageId ?? null
+                this.threadLoading.set(true)
+                const rootMessageId = await this.db.getThreadRootMessageId(threadId)
+                if (rootMessageId) {
+                    await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
+                } else {
+                    this.threadLoading.set(false)
+                }
+            } else if (messageId) {
+                this.thread_Open = false
+                this.scrollToExistingMessage('msg-' + messageId)
+            }
+            return
+        }
+    }
+
+    const seq = ++this.mainViewSeq
+    this.activeDmUserId = ''
+    this.db.clearChannelMessages()
+    this.db.clearChannelContent()
     this.active_type.set('channel')
     this.channel_id = id
+    this.mainDraftCacheKey = `channel:${id}`
     this.scrollToMessageId = threadId ? null : messageId ?? null
     this.mobileShowMenu.set(false)
     this.thread_Open = !!threadId
+    this.messagesLoading.set(true)
+    this.channelHeaderLoading.set(true)
     if (threadId) {
         this.db.clearThreadMessages()
         this.thread_root_id.set(null)
         this.threadFocusMessageId.set(messageId ?? null)
         this.threadScrollToMessageId = messageId ?? null
+        this.threadLoading.set(true)
     }
-    await this.db.loadMsg('channel', id)
-    await this.db.getChannelContent(id)
-    if (threadId) {
-        const rootMessageId = await this.db.getThreadRootMessageId(threadId)
-        if (rootMessageId) {
-            await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
+
+    const openTask = (async () => {
+        try {
+            await Promise.all([
+                this.db.loadMsg('channel', id).finally(() => {
+                    if (seq === this.mainViewSeq) this.messagesLoading.set(false)
+                }),
+                this.db.getChannelContent(id).finally(() => {
+                    if (seq === this.mainViewSeq) this.channelHeaderLoading.set(false)
+                }),
+            ])
+            if (seq !== this.mainViewSeq) return
+            if (threadId) {
+                const rootMessageId = await this.db.getThreadRootMessageId(threadId)
+                if (seq !== this.mainViewSeq) return
+                if (rootMessageId) {
+                    await this.openThread(rootMessageId, messageId, { clearMessages: false, reloadParent: false })
+                } else {
+                    this.threadLoading.set(false)
+                }
+            }
+            if (!messageId && focusComposer) this.chatInput()?.focus()
+        } finally {
+            if (seq === this.mainViewSeq) {
+                this.messagesLoading.set(false)
+                this.channelHeaderLoading.set(false)
+                this.activeMainOpenPromise = null
+            }
         }
-    }
-    this.chatInput()?.focus()
+    })()
+
+    this.activeMainOpenPromise = openTask
+    await openTask
 }
 
-editChannel(data: { name: string; description: string }) {
-    this.db.editChannel(this.channel_id, data.name, data.description)
+private scrollToExistingMessage(elementId: string): void {
+    if (!isPlatformBrowser(this.platformId)) return
+    const target = document.getElementById(elementId)
+    if (!target) return
+    target.scrollIntoView({ block: 'center' })
+    target.querySelector<HTMLElement>('.chat_message')?.focus({ preventScroll: true })
+}
+
+private highlightSearchResult(messageId: string): void {
+    if (this.searchResultHighlightTimeout) clearTimeout(this.searchResultHighlightTimeout)
+    this.searchResultHighlightId.set(messageId)
+    this.searchResultHighlightTimeout = setTimeout(() => {
+        this.searchResultHighlightId.set(null)
+        this.searchResultHighlightTimeout = null
+    }, 4000)
+}
+
+async editChannel(data: { name: string; description: string }) {
+    if (this.savingChannel()) return
+    this.savingChannel.set(true)
+    try {
+        await this.db.editChannel(this.channel_id, data.name, data.description)
+    } finally {
+        this.savingChannel.set(false)
+    }
 }
 
 async openFirstChannel(id: string) {
@@ -253,12 +453,18 @@ async openFirstChannel(id: string) {
 }
 
 async leaveChannel() {
-    await this.db.removeChannelMember(this.channel_id, this.db.getCurrentUserId())
-    this.dialog_mode.set(null)
-    this.channel_id = ''
-    await this.db.getChannels(this.db.getCurrentUserId())
-    this.active_type.set(null)
-    this.mobileShowMenu.set(true)
+    if (this.leavingChannel()) return
+    this.leavingChannel.set(true)
+    try {
+        await this.db.removeChannelMember(this.channel_id, this.db.getCurrentUserId())
+        this.dialog_mode.set(null)
+        this.channel_id = ''
+        this.active_type.set(null)
+        this.mobileShowMenu.set(true)
+        await this.db.getChannels(this.db.getCurrentUserId())
+    } finally {
+        this.leavingChannel.set(false)
+    }
 }
 
 async openThread(
@@ -266,6 +472,7 @@ async openThread(
     focusMessageId?: string,
     options: { clearMessages?: boolean; reloadParent?: boolean } = {},
 ) {
+    const seq = ++this.threadViewSeq
     const type = this.active_type()
     const { clearMessages = true, reloadParent = true } = options
 
@@ -275,18 +482,37 @@ async openThread(
     this.threadScrollToMessageId = focusMessageId ?? null
     this.thread_channel_name = this.channel_info()?.name ?? ''
     this.thread_Open = true
+    this.threadLoading.set(true)
     if (this.isNarrowDesktop()) this.workspace_Open = false
-    this.thread_id = await this.db.getThreadId(messageId)
-    await this.db.loadMsg('thread', this.thread_id)
 
-    if (reloadParent && type === 'channel') await this.db.loadMsg('channel', this.channel_id)
-    else if (reloadParent && type === 'chat') await this.db.loadMsg('chat', this.chat_id)
+    try {
+        const cachedThreadId = this.active_content().find(message => message.id === messageId)?.threads?.id
+        this.thread_id = cachedThreadId ?? await this.db.getThreadId(messageId)
+        if (seq !== this.threadViewSeq) return
+        this.threadDraftCacheKey = `thread:${this.thread_id}`
+        await this.db.loadMsg('thread', this.thread_id)
+        if (seq !== this.threadViewSeq) return
+
+        if (reloadParent && type === 'channel') await this.db.loadMsg('channel', this.channel_id)
+        else if (reloadParent && type === 'chat') await this.db.loadMsg('chat', this.chat_id)
+    } finally {
+        if (seq === this.threadViewSeq) this.threadLoading.set(false)
+    }
 }
 
-send_Thread_Content(content: string) {
+async send_Thread_Content(content: string) {
+    if (this.sendingThread()) return
     const senderId = this.db.getCurrentUserId()
-    if (senderId && this.thread_id)
-        this.db.newMsg('thread', this.channel_id, this.thread_id, senderId, content)
+    const type = this.active_type()
+    const parentId = type === 'chat' ? this.chat_id : this.channel_id
+    if (senderId && this.thread_id && (type === 'chat' || type === 'channel')) {
+        this.sendingThread.set(true)
+        try {
+            await this.db.newMsg('thread', parentId, this.thread_id, senderId, content, type)
+        } finally {
+            this.sendingThread.set(false)
+        }
+    }
 }
 
 openProfileChat(id: string) {
@@ -295,27 +521,62 @@ openProfileChat(id: string) {
     this.open_Dm(id)
 }
 
+openMentionProfile(profile: Profile) {
+    this.profile_user.set(profile)
+    this.dialog_mode.set('profile')
+}
+
 openUserProfileDialog() {
     this.dialog_mode.set('userProfile')
 }
 
-saveProfileName(name: string) {
+async saveProfileName(name: string) {
     const profile = this.currentUser()
-    if (profile) this.db.editProfileName(profile.id, name)
-    this.dialog_mode.set(null)
+    if (!profile || this.savingProfile()) return
+    this.savingProfile.set(true)
+    try {
+        await this.db.editProfileName(profile.id, name)
+        this.dialog_mode.set(null)
+    } finally {
+        this.savingProfile.set(false)
+    }
 }
 
-send_Content(content:string){
+async send_Content(content:string){
+    if (this.sendingMain()) return
     const type = this.active_type()
     const senderId = this.db.getCurrentUserId()
     const id = type === 'chat' ? this.chat_id : this.channel_id
     
     if (!type || type === 'search') return
 
-    if (senderId)
-        this.db.newMsg(type, null, id, senderId, content)
-    else
+    if (senderId) {
+        this.sendingMain.set(true)
+        try {
+            await this.db.newMsg(type, null, id, senderId, content)
+        } finally {
+            this.sendingMain.set(false)
+        }
+    } else {
         console.error('not sending')
+    }
+}
+
+async sendSearchMessage(target: {
+    type: 'chat' | 'channel'
+    id: string
+    content: string
+}): Promise<void> {
+    const senderId = this.db.getCurrentUserId()
+    if (!senderId || !target.content.trim()) return
+
+    if (target.type === 'chat') {
+        await this.open_Dm(target.id, true)
+        await this.db.newMsg('chat', null, this.chat_id, senderId, target.content)
+    } else {
+        await this.open_Chat(target.id, undefined, undefined, true)
+        await this.db.newMsg('channel', null, this.channel_id, senderId, target.content)
+    }
 }
 }
 

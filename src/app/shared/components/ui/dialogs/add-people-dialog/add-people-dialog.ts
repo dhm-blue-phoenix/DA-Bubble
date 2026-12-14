@@ -5,10 +5,13 @@ import { MentionService } from '../../../../services/mention';
 import { SignalChannel } from '../../../../interfaces/db/db-channels';
 import { Profile } from '../../../../interfaces/profile';
 import { SelectionSuggestions } from '../../selection-suggestions/selection-suggestions';
+import { Avatar } from '../../avatar/avatar';
+import { Spinner } from '../../spinner/spinner';
+import { delayedLoading } from '../../../../services/delayed-loading';
 
 @Component({
   selector: 'app-add-people-dialog',
-  imports: [FormsModule, SelectionSuggestions],
+  imports: [FormsModule, SelectionSuggestions, Avatar, Spinner],
   templateUrl: './add-people-dialog.html',
   styleUrl: './add-people-dialog.css',
 })
@@ -22,6 +25,8 @@ export class AddPeopleDialog {
   searchText: WritableSignal<string> = signal('')
   selectedProfiles: WritableSignal<Profile[]> = signal([])
   searchFocused: WritableSignal<boolean> = signal(false)
+  loading: WritableSignal<boolean> = signal(false)
+  showLoading = delayedLoading(this.loading)
 
   suggestions = computed(() => {
     return this.mentionService.filterProfiles(this.searchText())
@@ -70,13 +75,17 @@ export class AddPeopleDialog {
 
   async addMembers() {
     const channelId = this.channelInfo?.id
-    if (!channelId) return
+    if (!channelId || this.loading()) return
+    this.loading.set(true)
+    try {
+      for (const profile of this.selectedProfiles()) {
+        if (!this.isMember(profile.id)) await this.database.addChannelMember(channelId, profile.id)
+      }
 
-    for (const profile of this.selectedProfiles()) {
-      if (!this.isMember(profile.id)) await this.database.addChannelMember(channelId, profile.id)
+      await this.database.getChannelContent(channelId)
+      this.closed.emit()
+    } finally {
+      this.loading.set(false)
     }
-
-    this.closed.emit()
-    this.database.getChannelContent(channelId)
   }
 }

@@ -17,7 +17,7 @@
             <div class="border border-black/15 rounded-2xl px-2 md:px-4 py-2 md:py-3 flex items-center flex-wrap gap-2">
                 @for (profile of selectedProfiles(); track profile.id) {
                     <span class="flex items-center gap-2 bg-[var(--hover-bg)] rounded-full px-3 md:px-6 py-1 md:py-2 max-w-full">
-                        <img class="size-[24px] rounded-full shrink-0" [src]="'assets/svg/avatar/avatar_small/' + (profile.avatar || '1') + '.svg'" alt="avatar">
+                        <app-avatar class="size-[24px]" [avatar]="profile.avatar" alt="avatar"></app-avatar>
                         <span class="text-base font-semibold truncate">{{ profile.name }}</span>
                         <button type="button" (click)="removeSelected(profile)" class="flex items-center justify-center size-4 shrink-0 rounded-full hover:bg-black/10">
                             <img class="size-[24px]" src="assets/svg/icons/icon_black/close.svg" alt="entfernen">
@@ -31,7 +31,12 @@
         </div>
 
         <div class="bg-white rounded-b-3xl w-full pb-4 md:pb-10 flex justify-end">
-            <button type="button" (click)="addMembers()" [disabled]="selectedProfiles().length === 0" class="btn_raw bg-[var(--highligh-color)] text-white font-bold">Hinzufügen</button>
+            <button type="button" (click)="addMembers()" [disabled]="selectedProfiles().length === 0 || loading()" [attr.aria-busy]="loading()" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
+                <span [class.invisible]="showLoading()">Hinzufügen</span>
+                @if (showLoading()) {
+                    <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+                }
+            </button>
         </div>
     </form>
 </div>

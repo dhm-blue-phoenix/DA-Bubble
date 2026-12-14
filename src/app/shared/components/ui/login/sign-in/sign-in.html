@@ -74,7 +74,12 @@
         </div>
 
         <div class="flex justify-end">
-            <button class="btn_raw text-white bg-[var(--btn)] font-bold" [disabled]="name.invalid || email.invalid || password.invalid" type="submit">Weiter</button>
+            <button class="relative inline-flex items-center justify-center btn_raw text-white bg-[var(--btn)] font-bold" [disabled]="name.invalid || email.invalid || password.invalid || checkbox.invalid || loading()" [attr.aria-busy]="loading()" type="submit">
+                <span [class.invisible]="showLoading()">Weiter</span>
+                @if (showLoading()) {
+                    <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
+                }
+            </button>
         </div>
     </form>
 
