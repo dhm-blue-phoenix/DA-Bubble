@@ -91,15 +91,11 @@ export class SelectAvatar {
         this.router.navigate(['/sign-in']);
         return;
       }
+      await this.welcome_Channel();
       this.show_feedback.set(true);
     } finally {
       this.loading.set(false);
     }
-    const { email, password, name, avatar } = this.signin.data();
-    const result: false | void = await this.db.register(email, password, name, avatar);
-    if (result === false) this.router.navigate(['/sign-in']);
-    this.welcome_Channel()
-    this.show_feedback.set(true);
   }
 
   async welcome_Channel(){

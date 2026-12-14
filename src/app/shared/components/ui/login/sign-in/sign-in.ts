@@ -26,8 +26,8 @@ export class SignIn {
   };
 
   checkbox = false;
-  public existEmail: boolean = false;
-  submitted = false;
+  existEmail = signal(false);
+  submitted = signal(false);
   loading = signal(false);
   showLoading = delayedLoading(this.loading);
 
@@ -35,9 +35,9 @@ export class SignIn {
     if (this.loading()) return;
     this.loading.set(true);
     try {
-      this.existEmail = await this.db.checkExistEmailForNewUser(this.register_Data.email);
-      this.submitted = true;
-      if (ngForm.form.valid && !this.existEmail) {
+      this.existEmail.set(await this.db.checkExistEmailForNewUser(this.register_Data.email));
+      this.submitted.set(true);
+      if (ngForm.form.valid && !this.existEmail()) {
         this.signin.data.set({
           email: this.register_Data.email,
           password: this.register_Data.password,
