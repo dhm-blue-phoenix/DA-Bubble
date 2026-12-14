@@ -74,6 +74,7 @@ export class MainComponent {
 channelOpen = true
 dmOpen = true
 workspace_Open = true
+animateWorkspace = false
 thread_Open = false
     
 thread_id = ''
@@ -197,6 +198,7 @@ toggleMenu(menu: 'dmOpen' | 'channelOpen' | 'workspace' | 'thread') {
     if (menu === 'dmOpen') this.dmOpen = !this.dmOpen;
     if (menu === 'channelOpen') this.channelOpen = !this.channelOpen;
     if (menu === 'workspace') {
+        this.animateWorkspace = true
         this.workspace_Open = !this.workspace_Open;
         if (this.workspace_Open && this.isNarrowDesktop()) this.thread_Open = false;
     }

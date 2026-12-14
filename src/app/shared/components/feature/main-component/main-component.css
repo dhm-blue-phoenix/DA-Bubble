@@ -6,7 +6,8 @@ section{
     height: calc(100vh - 120px);
 }
 .channel{
-    width: 360px;
+    --channel-width: 360px;
+    width: var(--channel-width);
     border-radius: 30px;
 }
 .chat{
@@ -113,7 +114,9 @@ max-height: 240px;
 }
 
 @media (max-width: 1440px ){
-.channel,
+.channel{
+    --channel-width: 320px;
+}
 .thread{
     width: 320px;
 }
@@ -164,4 +167,28 @@ section{
 .mobile_devspace_bar{
     padding: 16px;
     border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Ein- und Ausfahren des Workspace-Menüs (nur Desktop) */
+@media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
+.channel_enter{
+    animation: channel-slide-in 0.3s ease;
+}
+.channel_leave{
+    animation: channel-slide-out 0.3s ease forwards;
+}
+}
+
+/* -32px gleicht den gap-8 zum Chat aus */
+@keyframes channel-slide-in{
+    from{
+        margin-left: calc(-1 * var(--channel-width) - 32px);
+        opacity: 0;
+    }
+}
+@keyframes channel-slide-out{
+    to{
+        margin-left: calc(-1 * var(--channel-width) - 32px);
+        opacity: 0;
+    }
 }

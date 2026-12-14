@@ -2,7 +2,7 @@
     <div class="flex gap-8 lg:px-8 lg:py-4 justify-between  w-full">
 
     @if(workspace_Open){
-        <section class="channel flex-col bg-white flex items-center gap-4 p-4" [class.mobile_hidden]="!mobileShowMenu()">
+        <section class="channel flex-col bg-white flex items-center gap-4 p-4" [class.mobile_hidden]="!mobileShowMenu()" [animate.enter]="animateWorkspace ? 'channel_enter' : ''" animate.leave="channel_leave">
             <div class="devspace flex lg:flex hidden justify-between w-full">
                 <div class="flex items-center gap-4">
                     <img class="size-60px" src="assets/svg/devspace/Workspace logo.svg" alt="workspace">
