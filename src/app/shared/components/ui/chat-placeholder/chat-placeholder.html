@@ -5,10 +5,21 @@
                 <span class="text-2xl font-bold">#</span>
                 <span class="text-2xl font-bold">{{ channel?.name }}</span>
             </div>
+            @if(channel?.name === "Willkommen"){
+                <span class="text-2xl font-semibold text-black">Willkommen bei DA Bubble! 👋</span>
+                <span class="text-m font-semibold text-black/50">
+                    Schön, dass du da bist!
+                    Mit DA Bubble kannst du ganz einfach mit deinen Freunden, Bekannten und Arbeitskollegen in Kontakt bleiben und dich austauschen .Ob private Nachrichten oder gemeinsame Gespräche mit DA Bubble bleibst du immer in Verbindung!.
+                    Dafür stehen dir zwei Möglichkeiten zur Verfügung:</span><br>
+                    <span class="text-m font-semibold text-black/50">💬 Direktnachrichten: Klicke einfach auf einen Kontakt, um eine private Unterhaltung zu starten.</span>
+                    <span class="text-m font-semibold text-black/50">👥 Channels: Erstelle einen eigenen Channel, lade ausgewählte Personen ein und chatte gemeinsam mit ihnen in einer Gruppe.</span>
+            }
+            @else{
             <div>
                 <span class="text-xl font-semibold text-black/50">Channel wurde erstellt. Das ist der Anfang des Channels </span>
                 <span class="text-xl text-[var(--hover-text)]"># {{ channel?.name }}</span>
             </div>
+            }
         </div>
     }
     @else if (type !== 'search') {

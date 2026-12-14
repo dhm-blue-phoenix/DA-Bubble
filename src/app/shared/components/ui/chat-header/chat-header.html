@@ -15,17 +15,16 @@
     }
 } 
 @else if (type === 'channel') {
-    @if (loading) {
-        <div class="flex items-center gap-1 lg:gap-2" role="status" aria-label="Channel wird geladen">
-            <span class="text-2xl font-bold text-[var(--border-aktiv)]/40">#</span>
-            <div class="h-[24px] w-40 rounded-md skeleton-shimmer"></div>
-            <div class="size-[40px] rounded-full skeleton-shimmer" aria-hidden="true"></div>
-        </div>
-        <div class="flex items-center gap-1 xl:gap-4" aria-hidden="true">
-            <div class="flex items-center gap-2 px-3 py-1">
-                <div class="hidden xl:flex -space-x-3">
-                    @for (item of [1, 2, 3]; track item) {
-                        <div class="size-[40px] border-1 rounded-full border-white skeleton-shimmer"></div>
+    <div class="flex items-center gap-1 lg:gap-2">
+        <h2># {{ channelInfo?.name }} </h2>
+        <button (click)="openChannelInfo.emit()" class="hover_btn size-[40px] rounded-full flex items-center justify-center hover:bg-[var(--hover-bg)]"><img class="size-24px" src="assets/svg/icons/icon_black/dropdown_black.svg" alt="dropdown-arrow"></button>
+    </div>
+    @if (channelInfo?.name != 'Willkommen'){
+    <div class="flex items-center  gap-1 xl:gap-4">
+        <button #membersBtn (click)="openMembers.emit(membersBtn)" class="flex items-center gap-2 rounded-full px-3 py-1 w-fit hover:bg-[var(--hover-bg)]">
+            <div class="flex hidden xl:flex -space-x-3">
+                    @for (member of memberProfiles.slice(0, 3); track member.id) {
+                        <img class="size-[40px] border-1 rounded-full border-white" [src]="'assets/svg/avatar/avatar_small/' + (member.avatar || '1') + '.svg'" alt="avatar">
                     }
                 </div>
                 <div class="hidden lg:block h-[20px] w-5 rounded-md skeleton-shimmer"></div>
@@ -53,6 +52,7 @@
             </button>
         </div>
     }
+}
 }
 @else if (type === 'search'){
     <div class="gap-4 flex flex-col w-full relative">

@@ -1,4 +1,4 @@
-import { Component, inject, signal, WritableSignal, computed, effect, viewChild, ElementRef, PLATFORM_ID, input } from '@angular/core';
+import { Component, inject, signal, WritableSignal, computed, effect, viewChild, ElementRef, PLATFORM_ID, input, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Workspace } from '../../ui/workspace/workspace'
 import { Channels } from '../../ui/channels/channels'
@@ -97,6 +97,12 @@ thread_root = computed(() => {
 constructor(){
     effect(() => {
         if (this.db.isLogin()) this.db.getChannels(this.db.getCurrentUserId())
+    })
+
+    effect(() => {
+        const first = this.all_channels()[0]
+        if (!first || this.active_type() !== null) return
+        untracked(() => this.openFirstChannel(first.id))
     })
 
     effect(() => {
@@ -439,6 +445,11 @@ async editChannel(data: { name: string; description: string }) {
     } finally {
         this.savingChannel.set(false)
     }
+}
+
+async openFirstChannel(id: string) {
+    await this.open_Chat(id)
+    if (isPlatformBrowser(this.platformId) && window.innerWidth < 1024) this.mobileShowMenu.set(true)
 }
 
 async leaveChannel() {

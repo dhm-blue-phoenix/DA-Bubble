@@ -113,7 +113,7 @@
                         </div>
                     }
                 </div>
-                @if (active_type() != 'search') {
+                @if (active_type() != 'search' && channel_info()?.name !== 'Willkommen') {
                     <app-input [cacheKey]="mainDraftCacheKey" [sending]="sendingMain()" [showSending]="showSendingMain()" (sent)="send_Content($event)"></app-input>
                 }
             </div>

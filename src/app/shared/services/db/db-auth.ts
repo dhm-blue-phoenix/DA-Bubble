@@ -199,7 +199,7 @@ export class DatabaseAuth {
     });
     if (error) throw new Error(`[ DB_CODE:${error['code']} ] MSG: ${error['message']}`);
     this.setStatus('online');
-    window.location.reload();
+    // window.location.reload();
   }
 
   /**

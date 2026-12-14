@@ -36,6 +36,9 @@ export class SelectAvatar {
   public googleProfileName: string | null = null;
   protected routerState: RouterState | undefined = undefined;
 
+  welcome_Channel_name = "Willkommen"
+  welcome_Channel_descritpion ="Willkommen in deiner DA Bubble Oberfläche"
+
   ngOnInit(): void {
     const state: unknown = this.location.getState();
     if (
@@ -92,5 +95,19 @@ export class SelectAvatar {
     } finally {
       this.loading.set(false);
     }
+    const { email, password, name, avatar } = this.signin.data();
+    const result: false | void = await this.db.register(email, password, name, avatar);
+    if (result === false) this.router.navigate(['/sign-in']);
+    this.welcome_Channel()
+    this.show_feedback.set(true);
+  }
+
+  async welcome_Channel(){
+  try{
+    await this.db.newChannel(this.db.getCurrentUserId(), this.welcome_Channel_name, this.welcome_Channel_descritpion)
+  }
+  catch{
+    console.warn('channel wurde nicht erstellt')
+  }
   }
 }
