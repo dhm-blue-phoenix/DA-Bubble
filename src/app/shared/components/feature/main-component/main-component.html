@@ -77,7 +77,7 @@
                         </div>
                     }
                 </div>
-                @if (active_type() != 'search') {
+                @if (active_type() != 'search' && channel_info()?.name !== 'Willkommen') {
                     <app-input  (sent)="send_Content($event)"></app-input>
                 }
             </div>

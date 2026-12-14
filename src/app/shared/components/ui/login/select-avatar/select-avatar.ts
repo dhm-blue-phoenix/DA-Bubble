@@ -91,6 +91,5 @@ export class SelectAvatar {
   catch{
     console.warn('channel wurde nicht erstellt')
   }
-
   }
 }
