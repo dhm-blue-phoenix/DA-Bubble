@@ -7,10 +7,11 @@ import { ProfileDialog } from './profile-dialog/profile-dialog';
 import { UserProfileDialog } from './user-profile-dialog/user-profile-dialog';
 import { SignalChannel } from '../../../interfaces/db/db-channels';
 import { Profile } from '../../../interfaces/profile';
+import { AddUserInAddChannelDialog } from './add-user-in-add-channel-dialog/add-user-in-add-channel-dialog';
 
 @Component({
   selector: 'app-dialogs',
-  imports: [EdithannelDialog, AddChannelDialog, AddPeopleDialog, MembersDialog, ProfileDialog, UserProfileDialog],
+  imports: [EdithannelDialog, AddChannelDialog, AddPeopleDialog, MembersDialog, ProfileDialog, UserProfileDialog, AddUserInAddChannelDialog],
   templateUrl: './dialogs.html',
   styleUrl: './dialogs.css',
 })
