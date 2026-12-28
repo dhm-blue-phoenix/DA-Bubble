@@ -1,9 +1,11 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SignalChannel } from '../../../../interfaces/db/db-channels';
 import { Profile } from '../../../../interfaces/profile';
 import { Spinner } from '../../spinner/spinner';
 import { delayedLoading } from '../../../../services/delayed-loading';
+import { Database } from '../../../../services/db';
+
 
 @Component({
   selector: 'app-edit-channel-dialog',
@@ -26,6 +28,8 @@ export class EdithannelDialog implements OnChanges {
   @Output() closed = new EventEmitter<void>()
   @Output() save = new EventEmitter<{ name: string; description: string }>()
   @Output() leave = new EventEmitter<void>()
+
+  db = inject(Database)
 
   editingName = false
   editingDescription = false
@@ -57,6 +61,7 @@ export class EdithannelDialog implements OnChanges {
   toggleEditName() {
     if (this.saving || this.leaving) return
     if (this.editingName) {
+      if (this.channel_exist) return
       this.activeSaveTarget = 'name'
       this.save.emit({ name: this.nameDraft, description: this.descriptionDraft })
       return
@@ -72,5 +77,12 @@ export class EdithannelDialog implements OnChanges {
       return
     }
     this.editingDescription = true
+  }
+
+  get channel_exist(): boolean {
+    const name = this.nameDraft.trim().toLowerCase()
+    if (!name) return false
+    return this.db.channels().some(channel =>
+      channel.id !== this.channelInfo?.id && channel.name.trim().toLowerCase() === name)
   }
 }
