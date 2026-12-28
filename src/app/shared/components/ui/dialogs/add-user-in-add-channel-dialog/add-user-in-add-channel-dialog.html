@@ -7,27 +7,28 @@
         <button type="button" (click)="closed.emit()" class="size-[40px] rounded-full flex items-center justify-center hover:bg-[var(--hover-bg)]" aria-label="Dialog schließen"><img class="size-5" src="assets/svg/icons/icon_black/close.svg" alt=""></button>
     </div>
 
-
     <form class="flex flex-col gap-3">
         <fieldset class="flex flex-col gap-4">
             <legend class="sr-only">Wen möchtest du hinzufügen?</legend>
-            <label class="flex items-center gap-3 cursor-pointer text-lg">
-                <input type="radio" name="addMode" value="all" [(ngModel)]="addMode" class="size-5 cursor-pointer accent-[var(--highligh-color)]">
-                <span>Alle Mitglieder von <span class="font-semibold text-[var(--highligh-color)]">#{{ channelName }}</span> hinzufügen</span>
-            </label>
-            <label class="flex items-center gap-3 cursor-pointer text-lg">
-                <input type="radio" name="addMode" value="specific" [(ngModel)]="addMode" class="size-5 cursor-pointer accent-[var(--highligh-color)]">
-                <span>Bestimmte Leute hinzufügen</span>
-            </label>
+
+                <label class="flex items-center gap-3 cursor-pointer text-lg">
+                    <input type="radio" name="addMode" value="all" [(ngModel)]="addMode" class="size-5 cursor-pointer accent-[var(--highligh-color)]">
+                    <span>Alle Mitglieder von <span class="font-semibold text-[var(--highligh-color)]">#</span> hinzufügen</span>
+                </label>
+
+                <label class="flex items-center gap-3 cursor-pointer text-lg">
+                    <input type="radio" name="addMode" value="specific" [(ngModel)]="addMode" class="size-5 cursor-pointer accent-[var(--highligh-color)]">
+                    <span>Bestimmte Leute hinzufügen</span>
+                </label>
+
+                @if (true) {
+                    <app-add-people-dialog></app-add-people-dialog>
+                }
         </fieldset>
             
-            <!-- <div class="bg-white rounded-b-3xl w-full max-w-[720px] pb-10 flex justify-end">
-                <button type="button" (click)="add_new_Channel ()" [disabled]="channelname.invalid || loading()" [attr.aria-busy]="loading()" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">
-                    <span [class.invisible]="showLoading()">Erstellen</span>
-                    @if (showLoading()) {
-                        <app-spinner class="absolute inset-0 flex items-center justify-center" [size]="22"></app-spinner>
-                    }
-                </button>
-            </div> -->
+        <div class="bg-white rounded-b-3xl w-full max-w-[720px] pb-10 flex justify-end">
+            <button type="button" class="relative inline-flex items-center justify-center btn_raw bg-[var(--highligh-color)] text-white font-bold">Erstellen
+            </button>
+        </div>
     </form>
 </div>

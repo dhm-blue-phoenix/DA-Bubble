@@ -30,6 +30,7 @@ export class Dialogs implements AfterViewInit, OnChanges {
   @Input() showLeavingChannel = false
   @Input() savingProfile = false
   @Input() showSavingProfile = false
+  @Input() newChannelName = ''
 
   @Output() closed = new EventEmitter<void>()
   @Output() save = new EventEmitter<{ name: string; description: string }>()
@@ -39,6 +40,7 @@ export class Dialogs implements AfterViewInit, OnChanges {
   @Output() closedProfile = new EventEmitter<void>()
   @Output() message = new EventEmitter<string>()
   @Output() saveProfileName = new EventEmitter<string>()
+  @Output() channelCreated = new EventEmitter<string>()
 
   dialogPanel = viewChild<ElementRef<HTMLDialogElement>>('dialogPanelRef')
   profileDialogPanel = viewChild<ElementRef<HTMLDialogElement>>('profileDialogPanelRef')

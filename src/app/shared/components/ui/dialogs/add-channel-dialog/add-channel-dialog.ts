@@ -20,6 +20,7 @@ export class AddChannelDialog {
   db = inject(Database)
 
   @Output() closed = new EventEmitter<void>()
+  @Output() created = new EventEmitter<string>()
 
   async add_new_Channel (){
     if (this.loading()) return
@@ -28,7 +29,7 @@ export class AddChannelDialog {
       const success = await this.db.newChannel(this.db.getCurrentUserId(), this.channel_name, this.channel_descritpion)
       await this.db.getChannels(this.db.getCurrentUserId())
       if (success) 
-        this.closed.emit()
+        this.created.emit(this.channel_name)
       else
         this.channel_exist = true
     }
