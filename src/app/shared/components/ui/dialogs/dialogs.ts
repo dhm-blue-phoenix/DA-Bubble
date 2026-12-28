@@ -16,7 +16,7 @@ import { Profile } from '../../../interfaces/profile';
 })
 export class Dialogs implements AfterViewInit, OnChanges {
 
-  @Input() mode: 'editChannel' | 'addChannel' | 'addMember' | 'members' | 'userProfile' | 'profile' | null = null
+  @Input() mode: 'editChannel' | 'addChannel' | 'addUser_in_addChannel' | 'addMember' | 'members' | 'userProfile' | 'profile' | null = null
   @Input() anchorRect: DOMRect | null = null
   @Input() channelInfo: SignalChannel = null
   @Input() channelCreator: Profile | null = null

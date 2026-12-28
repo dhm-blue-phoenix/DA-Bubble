@@ -17,6 +17,11 @@
                 <app-add-channel-dialog (closed)="dialogPanelRef.close()"></app-add-channel-dialog>
             </div>
         }
+        @else if (mode === 'addUser_in_addChannel') {
+            <div class="dialog_content bg-white rounded-t-3xl w-full h-full lg:max-w-[720px]">
+                <app-add-channel-dialog (closed)="dialogPanelRef.close()"></app-add-channel-dialog>
+            </div>
+        }
         @else if (mode === 'addMember') {
             <div class="dialog_content_side bg-white w-full h-full lg:w-auto lg:h-auto lg:max-w-[540px] lg:max-h-[80vh] lg:overflow-y-auto" [style.top.px]="sideDialogTop" [style.right.px]="sideDialogRight">
                 <app-add-people-dialog [channelInfo]="channelInfo" (closed)="dialogPanelRef.close()"></app-add-people-dialog>
